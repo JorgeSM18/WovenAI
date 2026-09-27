@@ -1,10 +1,10 @@
+import { categoryLabel } from '@woven/core';
 import { useForgottenGarments, useGarmentCount } from '@woven/data';
 import { AppHeader, GarmentCard, StatCard, Text } from '@woven/ui';
 import { router } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { ProfileHeaderButton } from '../../src/components/ProfileHeaderButton';
-import { categoryLabel } from '../../src/features/garment/labels';
 import { useAuth } from '../../src/providers/AuthProvider';
 
 function greeting(hour: number): string {

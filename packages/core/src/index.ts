@@ -21,3 +21,11 @@ export type {
   OutfitRecommendation,
   ProcessedImage,
 } from './ports';
+export {
+  SEASONS,
+  STATUS_LABELS,
+  seasonLabel,
+  categoryLabel,
+  colorLabel,
+  matchesWardrobeQuery,
+} from './garmentLabels';

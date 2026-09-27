@@ -1,3 +1,4 @@
+import { categoryLabel, matchesWardrobeQuery } from '@woven/core';
 import { useGarments } from '@woven/data';
 import {
   AppHeader,
@@ -15,7 +16,6 @@ import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { ProfileHeaderButton } from '../../src/components/ProfileHeaderButton';
-import { categoryLabel } from '../../src/features/garment/labels';
 import { useAuth } from '../../src/providers/AuthProvider';
 
 const VIEW_MODES = [
@@ -31,16 +31,7 @@ export default function InventoryScreen() {
 
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState('editorial');
-  const term = query.trim().toLowerCase();
-  const filtered = term
-    ? items.filter(
-        (item) =>
-          item.name.toLowerCase().includes(term) ||
-          Boolean(
-            item.categoryName && categoryLabel(item.categoryName).toLowerCase().includes(term),
-          ),
-      )
-    : items;
+  const filtered = items.filter((item) => matchesWardrobeQuery(item, query));
 
   const isEmpty = items.length === 0 && !garments.isPending;
   const { width } = useWindowDimensions();
@@ -69,7 +60,7 @@ export default function InventoryScreen() {
         ) : null}
       </View>
 
-      {isEmpty ? (
+      {garments.isPending ? null : isEmpty ? (
         <EmptyStateTemplate
           title="Tu armario está vacío"
           description="Pulsa el botón + para añadir tu primera prenda."

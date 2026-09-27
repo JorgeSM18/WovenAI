@@ -1,3 +1,4 @@
+import { categoryLabel, colorLabel, seasonLabel, STATUS_LABELS } from '@woven/core';
 import { useDeleteGarment, useGarment, useMarkGarmentWorn, useSetFavorite } from '@woven/data';
 import {
   Button,
@@ -13,12 +14,6 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView, View } from 'react-native';
 
-import {
-  categoryLabel,
-  colorLabel,
-  seasonLabel,
-  STATUS_LABELS,
-} from '../../src/features/garment/labels';
 import { useAuth } from '../../src/providers/AuthProvider';
 
 function Attribute({ label, value }: { label: string; value: string }) {

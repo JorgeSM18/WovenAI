@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 import { AppProviders } from './providers';
 import { AppLayout } from './routes/AppLayout';
 import { ComingSoonPage } from './routes/ComingSoonPage';
+import { InventoryPage } from './routes/InventoryPage';
 import { LoginPage } from './routes/LoginPage';
 
 // Real, shareable URLs mirroring the mobile routes (/home, /inventory, …).
@@ -13,7 +14,8 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <Navigate to="/home" replace /> },
-      ...MAIN_NAV_ITEMS.map((item) => ({
+      { path: '/inventory', element: <InventoryPage /> },
+      ...MAIN_NAV_ITEMS.filter((item) => item.key !== 'inventory').map((item) => ({
         path: `/${item.key}`,
         element: <ComingSoonPage title={item.label} />,
       })),

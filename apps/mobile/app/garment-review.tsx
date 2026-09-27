@@ -1,4 +1,4 @@
-import type { Season } from '@woven/core';
+import { categoryLabel, colorLabel, SEASONS, type Season } from '@woven/core';
 import {
   useCategories,
   useClassifyGarment,
@@ -21,7 +21,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { categoryLabel, colorLabel, SEASONS } from '../src/features/garment/labels';
 import { useAuth } from '../src/providers/AuthProvider';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

@@ -1,4 +1,4 @@
-import type { Season } from '@woven/core';
+import type { Season } from './reference';
 
 /** Spanish labels for garment enums (DB values stay in English). */
 export const SEASONS: { value: Season; label: string }[] = [
@@ -49,3 +49,17 @@ export const STATUS_LABELS = {
   active: 'Activa',
   archived: 'Archivada',
 } as const;
+
+/** Wardrobe search: case-insensitive match on the garment name or its (Spanish)
+ *  category label. An empty query matches everything. */
+export function matchesWardrobeQuery(
+  item: { name: string; categoryName?: string | null },
+  query: string,
+): boolean {
+  const term = query.trim().toLowerCase();
+  if (!term) return true;
+  return (
+    item.name.toLowerCase().includes(term) ||
+    Boolean(item.categoryName && categoryLabel(item.categoryName).toLowerCase().includes(term))
+  );
+}
