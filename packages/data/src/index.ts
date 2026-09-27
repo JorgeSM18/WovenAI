@@ -1,5 +1,7 @@
 export { SupabaseProvider, useSupabaseClient } from './supabaseContext';
+export { AuthProvider, useAuth } from './auth/AuthProvider';
 export { queryKeys } from './queryKeys';
+export { createQueryClient } from './queryClient';
 export {
   getProfile,
   updateProfile,

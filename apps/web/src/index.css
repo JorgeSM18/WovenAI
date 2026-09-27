@@ -1,0 +1,52 @@
+/* Tailwind layers + the Woven color tokens (light/dark CSS variables). The
+ * token values' single source of truth is apps/mobile/global.css (CLAUDE.md);
+ * it's imported as-is instead of copied so web and mobile can't drift.
+ * ponytail: cross-app import; move the tokens to packages/config once mobile's
+ * NativeWind pipeline can be verified importing them from there. */
+@import '../../mobile/global.css';
+
+/* Hanken Grotesk under the family names the Tailwind preset uses (the same
+ * names expo-font registers on mobile), from the package mobile already uses. */
+@font-face {
+  font-family: 'HankenGrotesk_300Light';
+  src: url('@expo-google-fonts/hanken-grotesk/300Light/HankenGrotesk_300Light.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HankenGrotesk_400Regular';
+  src: url('@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HankenGrotesk_500Medium';
+  src: url('@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HankenGrotesk_600SemiBold';
+  src: url('@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'HankenGrotesk_700Bold';
+  src: url('@expo-google-fonts/hanken-grotesk/700Bold/HankenGrotesk_700Bold.ttf');
+  font-display: swap;
+}
+
+/* Glyph font for the Icon atom (@expo/vector-icons' MaterialCommunityIcons). */
+@font-face {
+  font-family: 'material-community';
+  src: url('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf');
+  font-display: block;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: rgb(var(--color-background));
+}

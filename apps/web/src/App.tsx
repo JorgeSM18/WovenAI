@@ -1,5 +1,31 @@
-// Placeholder web root (T-0004). Replaced by the design system + real
-// screens/routing in later tasks (S1+). Kept intentionally minimal.
+import { MAIN_NAV_ITEMS } from '@woven/ui';
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
+
+import { AppProviders } from './providers';
+import { AppLayout } from './routes/AppLayout';
+import { ComingSoonPage } from './routes/ComingSoonPage';
+import { LoginPage } from './routes/LoginPage';
+
+// Real, shareable URLs mirroring the mobile routes (/home, /inventory, …).
+const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  {
+    element: <AppLayout />,
+    children: [
+      { index: true, element: <Navigate to="/home" replace /> },
+      ...MAIN_NAV_ITEMS.map((item) => ({
+        path: `/${item.key}`,
+        element: <ComingSoonPage title={item.label} />,
+      })),
+      { path: '*', element: <Navigate to="/home" replace /> },
+    ],
+  },
+]);
+
 export function App() {
-  return <h1>Woven</h1>;
+  return (
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>
+  );
 }

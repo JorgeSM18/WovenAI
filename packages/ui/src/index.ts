@@ -35,6 +35,8 @@ export { SettingRow, type SettingRowProps } from './molecules/SettingRow';
 
 export { BottomNavBar, type BottomNavBarProps, type BottomNavItem } from './organisms/BottomNavBar';
 export { TopNavBar, type TopNavBarProps, type TopNavItem } from './organisms/TopNavBar';
+export { AuthForm, type AuthFormProps } from './organisms/AuthForm';
+export { MAIN_NAV_ITEMS } from './organisms/mainNavItems';
 
 export {
   ThemeProvider,
