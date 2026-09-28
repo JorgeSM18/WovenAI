@@ -47,6 +47,16 @@ export {
   type OutfitCanvasProps,
 } from './organisms/OutfitCanvas';
 export { OutfitCard, type OutfitCardProps } from './molecules/OutfitCard';
+export { DateField, type DateFieldProps } from './atoms/DateField';
+export { TripCard, type TripCardProps } from './molecules/TripCard';
+export { TripForm, type TripFormProps } from './organisms/TripForm';
+export {
+  TripPackingSection,
+  TripDayRow,
+  type PackableGarment,
+  type TripPackingSectionProps,
+  type TripDayRowProps,
+} from './organisms/TripPlanner';
 export { ProfileIdentity, type ProfileIdentityProps } from './organisms/ProfileIdentity';
 export { ProfileEditForm, type ProfileEditFormProps } from './organisms/ProfileEditForm';
 export {

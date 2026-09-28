@@ -1,4 +1,4 @@
-import { enumerateDates } from '@woven/core';
+import { enumerateDates, formatForecast, formatTripDay, formatTripRange } from '@woven/core';
 import {
   useAssignOutfitToDay,
   useGarments,
@@ -9,10 +9,15 @@ import {
   useTripWeather,
   useToggleTripGarment,
 } from '@woven/data';
-import { Chip, FlowHeader, FullScreenFlowTemplate, Text } from '@woven/ui';
-import { Image } from 'expo-image';
+import {
+  FlowHeader,
+  FullScreenFlowTemplate,
+  Text,
+  TripDayRow,
+  TripPackingSection,
+} from '@woven/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { useAuth } from '../../src/providers/AuthProvider';
 
@@ -34,7 +39,6 @@ export default function TripDetailScreen() {
   const packedIds = new Set(packed.data?.map((item) => item.garmentId));
   const outfitByDate = new Map(days.data?.map((day) => [day.date, day.outfitId]));
   const weatherByDate = new Map(weather.data?.map((snapshot) => [snapshot.date, snapshot]));
-  const outfitName = new Map(outfits.data?.map((outfit) => [outfit.id, outfit.name]));
   const dates = trip.data ? enumerateDates(trip.data.startDate, trip.data.endDate) : [];
 
   return (
@@ -45,86 +49,30 @@ export default function TripDetailScreen() {
         <View className="gap-lg p-md">
           {trip.data ? (
             <Text variant="body-md" className="text-on-surface-variant">
-              {trip.data.startDate} → {trip.data.endDate}
+              {formatTripRange(trip.data.startDate, trip.data.endDate, new Date().getFullYear())}
             </Text>
           ) : null}
 
-          {/* Packing: tap a garment to add/remove it from the suitcase. */}
-          <View className="gap-sm">
-            <Text variant="label-caps" className="text-on-surface-variant">
-              Equipaje ({packedIds.size})
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View className="flex-row gap-sm">
-                {(wardrobe.data ?? []).map((garment) => {
-                  const isPacked = packedIds.has(garment.id);
-                  return (
-                    <Pressable
-                      key={garment.id}
-                      accessibilityLabel={`${isPacked ? 'Quitar' : 'Añadir'} ${garment.name}`}
-                      accessibilityState={{ selected: isPacked }}
-                      onPress={() =>
-                        togglePacked.mutate({ garmentId: garment.id, packed: isPacked })
-                      }
-                      style={{ width: 72 }}
-                    >
-                      <View
-                        className={`aspect-[3/4] overflow-hidden rounded-lg bg-surface-container ${
-                          isPacked ? 'border-2 border-primary' : ''
-                        }`}
-                      >
-                        {garment.thumbnailUrl ? (
-                          <Image
-                            source={{ uri: garment.thumbnailUrl }}
-                            contentFit="cover"
-                            cachePolicy="memory-disk"
-                            style={{ width: '100%', height: '100%' }}
-                          />
-                        ) : null}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </ScrollView>
-          </View>
+          <TripPackingSection
+            garments={wardrobe.data ?? []}
+            packedIds={packedIds}
+            onToggle={(garmentId, isPacked) => togglePacked.mutate({ garmentId, packed: isPacked })}
+          />
 
-          {/* Outfit per day. */}
           <View className="gap-md">
             <Text variant="label-caps" className="text-on-surface-variant">
               Días
             </Text>
-            {dates.map((date) => {
-              const assignedId = outfitByDate.get(date) ?? null;
-              const forecast = weatherByDate.get(date);
-              return (
-                <View key={date} className="gap-xs">
-                  <Text variant="body-lg" className="text-on-surface">
-                    {date}
-                    {assignedId ? ` · ${outfitName.get(assignedId) ?? 'Look'}` : ''}
-                  </Text>
-                  {forecast?.condition || forecast?.temp_c != null ? (
-                    <Text variant="body-md" className="text-on-surface-variant">
-                      {forecast.temp_c != null ? `${Math.round(forecast.temp_c)}°C` : ''}
-                      {forecast.temp_c != null && forecast.condition ? ' · ' : ''}
-                      {forecast.condition ?? ''}
-                    </Text>
-                  ) : null}
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                    <View className="flex-row gap-sm">
-                      {(outfits.data ?? []).map((outfit) => (
-                        <Chip
-                          key={outfit.id}
-                          label={outfit.name}
-                          selected={assignedId === outfit.id}
-                          onPress={() => assign.mutate({ date, outfitId: outfit.id })}
-                        />
-                      ))}
-                    </View>
-                  </ScrollView>
-                </View>
-              );
-            })}
+            {dates.map((date) => (
+              <TripDayRow
+                key={date}
+                label={formatTripDay(date)}
+                forecast={formatForecast(weatherByDate.get(date))}
+                outfits={outfits.data ?? []}
+                selectedOutfitId={outfitByDate.get(date) ?? null}
+                onSelectOutfit={(outfitId) => assign.mutate({ date, outfitId })}
+              />
+            ))}
           </View>
         </View>
       </ScrollView>

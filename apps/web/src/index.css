@@ -50,3 +50,13 @@ body {
   margin: 0;
   background-color: rgb(var(--color-background));
 }
+
+/* Native form controls (e.g. the date picker) follow the active theme too. */
+:root.dark {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+  }
+}

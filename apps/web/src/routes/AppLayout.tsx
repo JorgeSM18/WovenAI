@@ -5,6 +5,13 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { authService } from '../auth/client';
 
+// Detail pages belong to their list's tab.
+const DETAIL_TAB: Record<string, string> = {
+  garment: 'inventory',
+  outfit: 'outfits',
+  trip: 'trips',
+};
+
 // ponytail: fixed breakpoint; the tablet breakpoint is still an open decision (TAD §12).
 const TOP_NAV_MIN_WIDTH = 768;
 
@@ -22,9 +29,7 @@ export function AppLayout() {
   }
 
   const segment = location.pathname.split('/')[1] || 'home';
-  // Detail pages belong to their list's tab.
-  const activeKey =
-    segment === 'garment' ? 'inventory' : segment === 'outfit' ? 'outfits' : segment;
+  const activeKey = DETAIL_TAB[segment] ?? segment;
   const go = (key: string) => {
     void navigate(`/${key}`);
   };
