@@ -1,33 +1,17 @@
 import { categoryLabel, colorLabel, seasonLabel, STATUS_LABELS } from '@woven/core';
 import { useDeleteGarment, useGarment, useMarkGarmentWorn, useSetFavorite } from '@woven/data';
 import {
-  Button,
-  ColorSwatch,
+  FavoriteButton,
   FlowHeader,
   FullScreenFlowTemplate,
-  Icon,
-  IconButton,
+  GarmentDetailView,
   Skeleton,
   Text,
 } from '@woven/ui';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView, View } from 'react-native';
 
 import { useAuth } from '../../src/providers/AuthProvider';
-
-function Attribute({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="flex-row items-center justify-between">
-      <Text variant="label-caps" className="text-on-surface-variant">
-        {label}
-      </Text>
-      <Text variant="body-lg" className="text-on-surface">
-        {value}
-      </Text>
-    </View>
-  );
-}
 
 export default function GarmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -59,15 +43,9 @@ export default function GarmentDetailScreen() {
       onBack={() => router.back()}
       trailing={
         garment.data ? (
-          <IconButton
-            icon={
-              <Icon
-                name={isFavorite ? 'heart' : 'heart-outline'}
-                className={isFavorite ? 'text-primary' : 'text-on-surface'}
-              />
-            }
-            accessibilityLabel={isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-            onPress={() => setFavorite.mutate({ id: garmentId, isFavorite: !isFavorite })}
+          <FavoriteButton
+            isFavorite={isFavorite}
+            onToggle={() => setFavorite.mutate({ id: garmentId, isFavorite: !isFavorite })}
           />
         ) : null
       }
@@ -77,7 +55,7 @@ export default function GarmentDetailScreen() {
   return (
     <FullScreenFlowTemplate header={header}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-lg p-md">
+        <View className="p-md">
           {garment.isPending ? (
             <Skeleton className="aspect-[3/4] w-full rounded-lg" />
           ) : garment.isError ? (
@@ -85,57 +63,19 @@ export default function GarmentDetailScreen() {
               No pudimos cargar esta prenda.
             </Text>
           ) : (
-            <>
-              <View className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-garment-backdrop">
-                {garment.data.imageUrl ? (
-                  <Image
-                    source={{ uri: garment.data.imageUrl }}
-                    contentFit="contain"
-                    cachePolicy="memory-disk"
-                    style={{ width: '100%', height: '100%' }}
-                  />
-                ) : null}
-              </View>
-
-              <Text variant="headline-md" className="text-on-surface">
-                {garment.data.name}
-              </Text>
-
-              <View className="gap-md">
-                <Attribute label="Categoría" value={categoryLabel(garment.data.categoryName)} />
-                <View className="flex-row items-center justify-between">
-                  <Text variant="label-caps" className="text-on-surface-variant">
-                    Color
-                  </Text>
-                  <View className="flex-row items-center gap-sm">
-                    <Text variant="body-lg" className="text-on-surface">
-                      {colorLabel(garment.data.colorName)}
-                    </Text>
-                    <ColorSwatch
-                      color={garment.data.colorHex}
-                      accessibilityLabel={colorLabel(garment.data.colorName)}
-                    />
-                  </View>
-                </View>
-                {garment.data.season ? (
-                  <Attribute label="Temporada" value={seasonLabel(garment.data.season)} />
-                ) : null}
-                <Attribute label="Estado" value={STATUS_LABELS[garment.data.status]} />
-              </View>
-
-              <Button
-                label={markWorn.isPending ? 'Guardando…' : 'Marcar como usada hoy'}
-                disabled={markWorn.isPending}
-                onPress={() => markWorn.mutate(garmentId)}
-              />
-
-              <Button
-                label={remove.isPending ? 'Eliminando…' : 'Eliminar prenda'}
-                variant="secondary"
-                disabled={remove.isPending}
-                onPress={confirmDelete}
-              />
-            </>
+            <GarmentDetailView
+              name={garment.data.name}
+              imageUrl={garment.data.imageUrl}
+              category={categoryLabel(garment.data.categoryName)}
+              color={colorLabel(garment.data.colorName)}
+              colorHex={garment.data.colorHex}
+              season={garment.data.season && seasonLabel(garment.data.season)}
+              status={STATUS_LABELS[garment.data.status]}
+              isMarkingWorn={markWorn.isPending}
+              isDeleting={remove.isPending}
+              onMarkWorn={() => markWorn.mutate(garmentId)}
+              onDelete={confirmDelete}
+            />
           )}
         </View>
       </ScrollView>

@@ -9,6 +9,7 @@ import {
   ViewModeToggle,
 } from '@woven/ui';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { FlatList, useWindowDimensions, View } from 'react-native';
 
 const VIEW_MODES = [
@@ -24,6 +25,7 @@ const PAGE_PADDING = 32;
  *  and editorial/compact density — the mobile Inventory screen on a wider canvas. */
 export function InventoryPage() {
   const { session } = useAuth();
+  const navigate = useNavigate();
   const garments = useGarments(session?.user.id ?? '');
   const items = garments.data ?? [];
 
@@ -113,6 +115,9 @@ export function InventoryPage() {
             category={item.categoryName && categoryLabel(item.categoryName)}
             imageUri={item.thumbnailUrl}
             isFavorite={item.isFavorite}
+            onPress={() => {
+              void navigate(`/garment/${item.id}`);
+            }}
           />
         </View>
       )}

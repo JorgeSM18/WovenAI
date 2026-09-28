@@ -21,7 +21,9 @@ export function AppLayout() {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
-  const activeKey = location.pathname.split('/')[1] || 'home';
+  const segment = location.pathname.split('/')[1] || 'home';
+  // A garment's detail belongs to the Armario tab.
+  const activeKey = segment === 'garment' ? 'inventory' : segment;
   const go = (key: string) => {
     void navigate(`/${key}`);
   };
