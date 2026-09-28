@@ -29,3 +29,4 @@ export {
   colorLabel,
   matchesWardrobeQuery,
 } from './garmentLabels';
+export { greeting } from './greeting';

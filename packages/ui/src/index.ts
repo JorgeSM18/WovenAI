@@ -39,6 +39,12 @@ export { AuthForm, type AuthFormProps } from './organisms/AuthForm';
 export { MAIN_NAV_ITEMS } from './organisms/mainNavItems';
 export { GarmentDetailView, type GarmentDetailViewProps } from './organisms/GarmentDetailView';
 export { FavoriteButton, type FavoriteButtonProps } from './molecules/FavoriteButton';
+export { TodayLookCard, type TodayLookCardProps } from './organisms/TodayLookCard';
+export {
+  ForgottenPiecesSection,
+  type ForgottenPiece,
+  type ForgottenPiecesSectionProps,
+} from './organisms/ForgottenPiecesSection';
 
 export {
   ThemeProvider,
