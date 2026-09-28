@@ -8,7 +8,13 @@ export {
   rowToProfile,
   profileUpdateToRow,
 } from './profile/profileRepository';
-export { useProfile, useUpdateProfile, useImageUrl, useDeleteAccount } from './profile/useProfile';
+export {
+  useProfile,
+  useUpdateProfile,
+  useImageUrl,
+  useDeleteAccount,
+  useEnsureUsername,
+} from './profile/useProfile';
 export {
   countGarments,
   createGarment,

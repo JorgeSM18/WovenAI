@@ -1,6 +1,7 @@
 import { deleteAccount } from '@woven/api';
-import type { Profile, ProfileUpdate } from '@woven/core';
+import { generateUsername, type Profile, type ProfileUpdate } from '@woven/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { queryKeys } from '../queryKeys';
 import { useSupabaseClient } from '../supabaseContext';
@@ -58,4 +59,18 @@ export function useUpdateProfile(userId: string) {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
+}
+
+/** Gives accounts without a username a random, changeable one (once per mount). */
+export function useEnsureUsername(userId: string) {
+  const profile = useProfile(userId);
+  const update = useUpdateProfile(userId);
+  const seeded = useRef(false);
+  const missing = profile.isSuccess && !profile.data.displayName;
+  useEffect(() => {
+    if (missing && !seeded.current) {
+      seeded.current = true;
+      update.mutate({ displayName: generateUsername() });
+    }
+  }, [missing, update]);
 }
