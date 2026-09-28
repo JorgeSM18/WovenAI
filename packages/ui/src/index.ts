@@ -40,6 +40,13 @@ export { MAIN_NAV_ITEMS } from './organisms/mainNavItems';
 export { GarmentDetailView, type GarmentDetailViewProps } from './organisms/GarmentDetailView';
 export { FavoriteButton, type FavoriteButtonProps } from './molecules/FavoriteButton';
 export { TodayLookCard, type TodayLookCardProps } from './organisms/TodayLookCard';
+export {
+  OutfitCanvas,
+  OUTFIT_ITEM_SIZE,
+  type OutfitCanvasItem,
+  type OutfitCanvasProps,
+} from './organisms/OutfitCanvas';
+export { OutfitCard, type OutfitCardProps } from './molecules/OutfitCard';
 export { ProfileIdentity, type ProfileIdentityProps } from './organisms/ProfileIdentity';
 export { ProfileEditForm, type ProfileEditFormProps } from './organisms/ProfileEditForm';
 export {

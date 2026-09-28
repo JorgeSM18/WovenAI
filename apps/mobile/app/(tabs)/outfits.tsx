@@ -1,9 +1,8 @@
 import { useOutfits } from '@woven/data';
-import { AppHeader, Button, EmptyStateTemplate, Fab, Icon, Text } from '@woven/ui';
+import { AppHeader, Button, EmptyStateTemplate, Fab, Icon, OutfitCard, Text } from '@woven/ui';
 import { FlashList } from '@shopify/flash-list';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { ProfileHeaderButton } from '../../src/components/ProfileHeaderButton';
 import { useAuth } from '../../src/providers/AuthProvider';
@@ -47,34 +46,11 @@ export default function OutfitsScreen() {
           onRefresh={() => void outfits.refetch()}
           renderItem={({ item }) => (
             <View className="p-xs" style={{ flex: 1 / columns }}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={item.name}
+              <OutfitCard
+                name={item.name}
+                previewUrls={item.previewUrls}
                 onPress={() => router.push(`/outfit/${item.id}`)}
-                className="gap-xs active:opacity-70"
-              >
-                <View className="aspect-square w-full overflow-hidden rounded-lg bg-surface-container">
-                  {item.previewUrls.length > 0 ? (
-                    <View className="h-full w-full flex-row flex-wrap">
-                      {item.previewUrls.slice(0, 4).map((url, index) => (
-                        <Image
-                          key={index}
-                          source={{ uri: url }}
-                          contentFit="cover"
-                          cachePolicy="memory-disk"
-                          style={{
-                            width: item.previewUrls.length === 1 ? '100%' : '50%',
-                            height: item.previewUrls.length <= 2 ? '100%' : '50%',
-                          }}
-                        />
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-                <Text variant="body-md" className="text-on-surface" numberOfLines={1}>
-                  {item.name}
-                </Text>
-              </Pressable>
+              />
             </View>
           )}
         />

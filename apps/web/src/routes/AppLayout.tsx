@@ -22,8 +22,9 @@ export function AppLayout() {
   }
 
   const segment = location.pathname.split('/')[1] || 'home';
-  // A garment's detail belongs to the Armario tab.
-  const activeKey = segment === 'garment' ? 'inventory' : segment;
+  // Detail pages belong to their list's tab.
+  const activeKey =
+    segment === 'garment' ? 'inventory' : segment === 'outfit' ? 'outfits' : segment;
   const go = (key: string) => {
     void navigate(`/${key}`);
   };

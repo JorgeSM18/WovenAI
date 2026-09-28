@@ -1,12 +1,12 @@
+import { OUTFIT_ITEM_SIZE } from '@woven/ui';
 import type { CanvasItem } from '@woven/store';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
-// Free-form canvas sizes are pixel-based, not design tokens.
-const ITEM_W = 110;
-const ITEM_H = 150;
+// Same box as every outfit renderer, so saved positions reproduce faithfully.
+const { width: ITEM_W, height: ITEM_H } = OUTFIT_ITEM_SIZE;
 
 type Props = {
   item: CanvasItem;
