@@ -40,7 +40,12 @@ export function TripForm({ isSaving, error, onSubmit }: TripFormProps) {
         onChangeText={setDestination}
       />
       <DateField label="Fecha de inicio" value={startDate} onChange={setStartDate} />
-      <DateField label="Fecha de fin" value={endDate} onChange={setEndDate} />
+      <DateField
+        label="Fecha de fin"
+        value={endDate}
+        onChange={setEndDate}
+        minDate={startDate || undefined}
+      />
 
       {message ? (
         <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
