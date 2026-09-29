@@ -6,13 +6,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 
 const MODEL = 'gemini-3.8-flash';
-const PROMPT_VERSION = 'recommend-v1';
+const PROMPT_VERSION = 'recommend-v2';
 const PROMPT =
   'You are a fashion stylist. Given these garments a user is combining into one ' +
-  'outfit, judge how well they work together. Return JSON with: matchScore ' +
-  '(integer 0-100, overall cohesion), suggestions (0-3 short tips to improve or ' +
-  'complete the look), conflicts (0-3 short notes on clashes in color, formality, ' +
-  'season or texture; empty array if none).';
+  'outfit, judge how well they work together. Write every text in Spanish (Spain), ' +
+  'warm and concise. Return JSON with: matchScore (integer 0-100, overall cohesion), ' +
+  'verdict (one or two sentences with your overall opinion of the combination), ' +
+  'suggestions (0-3 short tips to improve or complete the look), conflicts (0-3 ' +
+  'short notes on clashes in color, formality, season or texture; empty array if none).';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,11 +26,12 @@ const bodySchema = z.object({ garment_ids: z.array(z.string().uuid()).min(2).max
 
 const geminiSchema = z.object({
   matchScore: z.number(),
+  verdict: z.string().nullable().optional(),
   suggestions: z.array(z.string()),
   conflicts: z.array(z.string()),
 });
 
-const UNAVAILABLE = { matchScore: null, suggestions: [], conflicts: [] };
+const UNAVAILABLE = { matchScore: null, verdict: null, suggestions: [], conflicts: [] };
 
 function json(payload: unknown, status: number): Response {
   return new Response(JSON.stringify(payload), {
@@ -121,6 +123,7 @@ Deno.serve(async (req) => {
     return json(
       {
         matchScore: clamp(parsed.data.matchScore),
+        verdict: parsed.data.verdict?.trim() || null,
         suggestions: parsed.data.suggestions.slice(0, 3),
         conflicts: parsed.data.conflicts.slice(0, 3),
       },

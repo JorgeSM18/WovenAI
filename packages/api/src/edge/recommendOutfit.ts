@@ -5,6 +5,11 @@ import type { WovenClient } from '../client';
 export const outfitRecommendationSchema = z.object({
   /** 0..100 cohesion score, or null when the AI is unavailable. */
   matchScore: z.number().nullable(),
+  /** One or two sentences of overall opinion (v2+); null if absent. */
+  verdict: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? null),
   suggestions: z.array(z.string()),
   conflicts: z.array(z.string()),
 });

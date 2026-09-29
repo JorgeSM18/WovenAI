@@ -16,4 +16,6 @@ export const queryKeys = {
   tripGarments: (tripId: string) => ['trip', tripId, 'garments'] as const,
   tripDays: (tripId: string) => ['trip', tripId, 'days'] as const,
   tripWeather: (tripId: string) => ['trip', tripId, 'weather'] as const,
+  /** AI match for an exact set of garments (sorted ids → one cache entry per combination). */
+  outfitMatch: (sortedGarmentIds: string) => ['outfit-match', sortedGarmentIds] as const,
 };
