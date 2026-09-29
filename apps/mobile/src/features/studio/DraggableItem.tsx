@@ -1,7 +1,5 @@
-import { OUTFIT_ITEM_SIZE } from '@woven/ui';
+import { OUTFIT_ITEM_SIZE, StudioCanvasItem } from '@woven/ui';
 import type { CanvasItem } from '@woven/store';
-import { Image } from 'expo-image';
-import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
@@ -87,27 +85,13 @@ export function DraggableItem({
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
-        accessibilityLabel={`${item.garmentId} on canvas`}
+        accessibilityLabel="Prenda en el lienzo"
         style={[
           { position: 'absolute', width: ITEM_W, height: ITEM_H, zIndex: item.zIndex },
           animatedStyle,
         ]}
       >
-        <View
-          className={`overflow-hidden rounded-lg bg-surface-container ${
-            isSelected ? 'border-2 border-primary' : ''
-          }`}
-          style={{ width: '100%', height: '100%' }}
-        >
-          {item.thumbnailUrl ? (
-            <Image
-              source={{ uri: item.thumbnailUrl }}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              style={{ width: '100%', height: '100%' }}
-            />
-          ) : null}
-        </View>
+        <StudioCanvasItem thumbnailUrl={item.thumbnailUrl} isSelected={isSelected} />
       </Animated.View>
     </GestureDetector>
   );

@@ -95,3 +95,4 @@ export type { UploadImageInput, UploadedImage } from './image/uploadImage';
 export { useUploadImage } from './image/useUploadImage';
 export { useGarmentDraft } from './garment/useGarmentDraft';
 export { applyClassification, type GarmentSuggestion } from './garment/garmentSuggestion';
+export { useStudioActions } from './outfit/useStudioActions';

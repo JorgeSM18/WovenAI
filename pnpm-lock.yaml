@@ -175,6 +175,9 @@ importers:
       '@woven/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@woven/store':
+        specifier: workspace:*
+        version: link:../../packages/store
       '@woven/ui':
         specifier: workspace:*
         version: link:../../packages/ui

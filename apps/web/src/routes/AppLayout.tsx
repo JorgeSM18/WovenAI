@@ -10,6 +10,7 @@ const DETAIL_TAB: Record<string, string> = {
   garment: 'inventory',
   outfit: 'outfits',
   trip: 'trips',
+  studio: 'outfits',
 };
 
 // ponytail: fixed breakpoint; the tablet breakpoint is still an open decision (TAD §12).

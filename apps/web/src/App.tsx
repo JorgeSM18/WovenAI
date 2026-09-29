@@ -10,6 +10,7 @@ import { LoginPage } from './routes/LoginPage';
 import { OutfitPage } from './routes/OutfitPage';
 import { OutfitsPage } from './routes/OutfitsPage';
 import { ProfilePage } from './routes/ProfilePage';
+import { StudioPage } from './routes/StudioPage';
 import { TripNewPage } from './routes/TripNewPage';
 import { TripPage } from './routes/TripPage';
 import { TripsPage } from './routes/TripsPage';
@@ -27,6 +28,7 @@ const router = createBrowserRouter([
       { path: '/garment/:id', element: <GarmentPage /> },
       { path: '/outfits', element: <OutfitsPage /> },
       { path: '/outfit/:id', element: <OutfitPage /> },
+      { path: '/studio', element: <StudioPage /> },
       { path: '/trips', element: <TripsPage /> },
       { path: '/trips/new', element: <TripNewPage /> },
       { path: '/trip/:id', element: <TripPage /> },

@@ -17,6 +17,7 @@
     "@woven/api": "workspace:*",
     "@woven/core": "workspace:*",
     "@woven/data": "workspace:*",
+    "@woven/store": "workspace:*",
     "@woven/ui": "workspace:*",
     "nativewind": "^4.2.6",
     "react": "19.2.3",

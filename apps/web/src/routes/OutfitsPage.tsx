@@ -1,5 +1,5 @@
 import { useAuth, useOutfits } from '@woven/data';
-import { EmptyStateTemplate, OutfitCard, Skeleton, Text } from '@woven/ui';
+import { Button, EmptyStateTemplate, OutfitCard, Skeleton, Text } from '@woven/ui';
 import { useNavigate } from 'react-router';
 import { FlatList, useWindowDimensions, View } from 'react-native';
 
@@ -7,11 +7,13 @@ import { FlatList, useWindowDimensions, View } from 'react-native';
 const MAX_CONTENT_WIDTH = 1024;
 const PAGE_PADDING = 32;
 
-/** Web Looks: the user's saved outfits as a mosaic grid. Creating looks (the
- *  Studio) is still mobile-only. */
+/** Web Looks: the user's saved outfits as a mosaic grid, and the entry to the Studio. */
 export function OutfitsPage() {
   const { session } = useAuth();
   const navigate = useNavigate();
+  const openStudio = () => {
+    void navigate('/studio');
+  };
   const outfits = useOutfits(session?.user.id ?? '');
   const items = outfits.data ?? [];
 
@@ -20,15 +22,18 @@ export function OutfitsPage() {
   const columns = Math.max(2, Math.floor(contentWidth / 220));
 
   const header = (
-    <View className="gap-base pb-sm">
-      <Text variant="headline-lg-mobile" className="text-on-surface">
-        Tus looks
-      </Text>
-      {outfits.isSuccess ? (
-        <Text variant="body-md" className="text-on-surface-variant">
-          {items.length} {items.length === 1 ? 'look guardado' : 'looks guardados'}
+    <View className="flex-row items-end justify-between gap-md pb-sm">
+      <View className="flex-1 gap-base">
+        <Text variant="headline-lg-mobile" className="text-on-surface">
+          Tus looks
         </Text>
-      ) : null}
+        {outfits.isSuccess ? (
+          <Text variant="body-md" className="text-on-surface-variant">
+            {items.length} {items.length === 1 ? 'look guardado' : 'looks guardados'}
+          </Text>
+        ) : null}
+      </View>
+      <Button label="Crear un look" onPress={openStudio} />
     </View>
   );
 
@@ -58,7 +63,8 @@ export function OutfitsPage() {
     return (
       <EmptyStateTemplate
         title="Aún no tienes looks"
-        description="Combina tus prendas en el Estudio de la app móvil y guarda tu primer look."
+        description="Combina tus prendas en el Estudio y guarda tu primer look."
+        action={<Button label="Crear un look" onPress={openStudio} />}
       />
     );
   }
