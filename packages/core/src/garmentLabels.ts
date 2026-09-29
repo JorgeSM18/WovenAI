@@ -1,4 +1,5 @@
 import type { Season } from './reference';
+import { formatTripDay } from './trip';
 
 /** Spanish labels for garment enums (DB values stay in English). */
 export const SEASONS: { value: Season; label: string }[] = [
@@ -62,4 +63,17 @@ export function matchesWardrobeQuery(
     item.name.toLowerCase().includes(term) ||
     Boolean(item.categoryName && categoryLabel(item.categoryName).toLowerCase().includes(term))
   );
+}
+
+/** "Hoy" / "Ayer" / "12 oct" (with the year if it isn't the current one), or
+ *  "Nunca" — the garment detail's "last worn" line. Compares local calendar days. */
+export function formatLastWorn(isoTimestamp: string | null, now: Date = new Date()): string {
+  if (!isoTimestamp) return 'Nunca';
+  const worn = new Date(isoTimestamp);
+  const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.round((day(now).getTime() - day(worn).getTime()) / 86_400_000);
+  if (diffDays === 0) return 'Hoy';
+  if (diffDays === 1) return 'Ayer';
+  const iso = `${worn.getFullYear()}-${String(worn.getMonth() + 1).padStart(2, '0')}-${String(worn.getDate()).padStart(2, '0')}`;
+  return formatTripDay(iso, worn.getFullYear() !== now.getFullYear());
 }

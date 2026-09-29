@@ -28,6 +28,10 @@ export type GarmentDetailViewProps = {
   colorHex: string;
   season?: string | null;
   status: string;
+  /** Formatted "last worn" (e.g. "Hoy", "12 oct", "Nunca"). */
+  lastWorn: string;
+  /** Set when an action (mark worn, delete) failed. */
+  error?: string | null;
   isMarkingWorn?: boolean;
   isDeleting?: boolean;
   onMarkWorn: () => void;
@@ -44,6 +48,8 @@ export function GarmentDetailView({
   colorHex,
   season,
   status,
+  lastWorn,
+  error,
   isMarkingWorn = false,
   isDeleting = false,
   onMarkWorn,
@@ -83,7 +89,14 @@ export function GarmentDetailView({
         </View>
         {season ? <Attribute label="Temporada" value={season} /> : null}
         <Attribute label="Estado" value={status} />
+        <Attribute label="Última vez usada" value={lastWorn} />
       </View>
+
+      {error ? (
+        <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
 
       <Button
         label={isMarkingWorn ? 'Guardando…' : 'Marcar como usada hoy'}

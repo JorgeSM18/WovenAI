@@ -13,6 +13,7 @@ const meta = {
     colorHex: '#808080',
     season: 'Invierno',
     status: 'Activa',
+    lastWorn: 'Hoy',
     onMarkWorn: () => {},
     onDelete: () => {},
   },

@@ -66,10 +66,12 @@ export function ProfilePage() {
       const image = await pickImageForUpload();
       if (!image) return;
       const uploaded = await upload.mutateAsync({ userId, type: 'avatar', ...image });
-      update.mutate({ avatarAssetId: uploaded.id });
+      await update.mutateAsync({ avatarAssetId: uploaded.id });
     } catch (err) {
       console.error('[profile] avatar update failed', err);
-      setAvatarError('No se pudo actualizar el avatar. Inténtalo de nuevo.');
+      setAvatarError(
+        `No se pudo actualizar el avatar: ${err instanceof Error ? err.message : 'error desconocido'}`,
+      );
     }
   };
 

@@ -35,6 +35,7 @@ export {
   categoryLabel,
   colorLabel,
   matchesWardrobeQuery,
+  formatLastWorn,
 } from './garmentLabels';
 export { greeting } from './greeting';
 export { validateProfileEdit, MIN_PASSWORD_LENGTH } from './profileEdit';

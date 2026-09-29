@@ -1,4 +1,4 @@
-import { categoryLabel, colorLabel, seasonLabel, STATUS_LABELS } from '@woven/core';
+import { categoryLabel, colorLabel, formatLastWorn, seasonLabel, STATUS_LABELS } from '@woven/core';
 import { useDeleteGarment, useGarment, useMarkGarmentWorn, useSetFavorite } from '@woven/data';
 import {
   FavoriteButton,
@@ -71,6 +71,8 @@ export default function GarmentDetailScreen() {
               colorHex={garment.data.colorHex}
               season={garment.data.season && seasonLabel(garment.data.season)}
               status={STATUS_LABELS[garment.data.status]}
+              lastWorn={formatLastWorn(garment.data.lastWornAt)}
+              error={markWorn.isError ? 'No se pudo marcar como usada. Inténtalo de nuevo.' : null}
               isMarkingWorn={markWorn.isPending}
               isDeleting={remove.isPending}
               onMarkWorn={() => markWorn.mutate(garmentId)}

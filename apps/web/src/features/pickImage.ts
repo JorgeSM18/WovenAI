@@ -13,7 +13,8 @@ function chooseFile(): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    // Formats every browser can decode on a canvas (HEIC, e.g., can't in Chrome).
+    input.accept = 'image/jpeg,image/png,image/webp';
     input.addEventListener('change', () => resolve(input.files?.[0] ?? null));
     input.addEventListener('cancel', () => resolve(null));
     input.click();
@@ -29,7 +30,9 @@ export async function pickImageForUpload(): Promise<PickedImage | null> {
   const file = await chooseFile();
   if (!file) return null;
 
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => {
+    throw new Error('Formato de imagen no compatible (usa JPG, PNG o WebP)');
+  });
   const { width, height } = fitWithin(bitmap.width, bitmap.height);
   const canvas = document.createElement('canvas');
   canvas.width = width;

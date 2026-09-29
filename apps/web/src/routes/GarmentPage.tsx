@@ -1,4 +1,4 @@
-import { categoryLabel, colorLabel, seasonLabel, STATUS_LABELS } from '@woven/core';
+import { categoryLabel, colorLabel, formatLastWorn, seasonLabel, STATUS_LABELS } from '@woven/core';
 import {
   useAuth,
   useDeleteGarment,
@@ -6,7 +6,15 @@ import {
   useMarkGarmentWorn,
   useSetFavorite,
 } from '@woven/data';
-import { FavoriteButton, FlowHeader, GarmentDetailView, Skeleton, Text } from '@woven/ui';
+import {
+  ConfirmDialog,
+  FavoriteButton,
+  FlowHeader,
+  GarmentDetailView,
+  Skeleton,
+  Text,
+} from '@woven/ui';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
@@ -27,12 +35,12 @@ export function GarmentPage() {
     void navigate('/inventory');
   };
 
-  const confirmDelete = () => {
-    // Native browser dialog (keyboard + screen-reader accessible).
-    if (window.confirm('¿Eliminar esta prenda? Se quitará de tu armario.')) {
-      remove.mutate(id, { onSuccess: back });
-    }
-  };
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const actionError = markWorn.isError
+    ? 'No se pudo marcar como usada. Inténtalo de nuevo.'
+    : remove.isError
+      ? 'No se pudo eliminar la prenda. Inténtalo de nuevo.'
+      : null;
 
   const isFavorite = garment.data?.isFavorite ?? false;
 
@@ -67,14 +75,32 @@ export function GarmentPage() {
               colorHex={garment.data.colorHex}
               season={garment.data.season && seasonLabel(garment.data.season)}
               status={STATUS_LABELS[garment.data.status]}
+              lastWorn={formatLastWorn(garment.data.lastWornAt)}
+              error={actionError}
               isMarkingWorn={markWorn.isPending}
               isDeleting={remove.isPending}
               onMarkWorn={() => markWorn.mutate(id)}
-              onDelete={confirmDelete}
+              onDelete={() => setConfirmingDelete(true)}
             />
           )}
         </View>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmingDelete}
+        title="¿Eliminar esta prenda?"
+        message="Se quitará de tu armario. Los looks y viajes donde aparece la conservan."
+        confirmLabel="Eliminar"
+        destructive
+        isBusy={remove.isPending}
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={() =>
+          remove.mutate(id, {
+            onSuccess: back,
+            onSettled: () => setConfirmingDelete(false),
+          })
+        }
+      />
     </View>
   );
 }
