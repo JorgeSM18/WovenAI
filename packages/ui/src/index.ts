@@ -38,6 +38,7 @@ export { TopNavBar, type TopNavBarProps, type TopNavItem } from './organisms/Top
 export { AuthForm, type AuthFormProps } from './organisms/AuthForm';
 export { ConfirmDialog, type ConfirmDialogProps } from './organisms/ConfirmDialog';
 export { Calendar, type CalendarProps } from './organisms/Calendar';
+export { GarmentForm, type GarmentFormProps } from './organisms/GarmentForm';
 export { MAIN_NAV_ITEMS } from './organisms/mainNavItems';
 export { GarmentDetailView, type GarmentDetailViewProps } from './organisms/GarmentDetailView';
 export { FavoriteButton, type FavoriteButtonProps } from './molecules/FavoriteButton';

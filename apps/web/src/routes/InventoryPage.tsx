@@ -1,6 +1,7 @@
 import { categoryLabel, matchesWardrobeQuery } from '@woven/core';
 import { useAuth, useGarments } from '@woven/data';
 import {
+  Button,
   EmptyStateTemplate,
   GarmentCard,
   SearchBar,
@@ -26,6 +27,9 @@ const PAGE_PADDING = 32;
 export function InventoryPage() {
   const { session } = useAuth();
   const navigate = useNavigate();
+  const addGarment = () => {
+    void navigate('/garment/new');
+  };
   const garments = useGarments(session?.user.id ?? '');
   const items = garments.data ?? [];
 
@@ -43,15 +47,18 @@ export function InventoryPage() {
 
   const header = (
     <View className="gap-md">
-      <View className="gap-base">
-        <Text variant="headline-lg-mobile" className="text-on-surface">
-          Tu inventario
-        </Text>
-        {garments.isSuccess ? (
-          <Text variant="body-md" className="text-on-surface-variant">
-            {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
+      <View className="flex-row items-end justify-between gap-md">
+        <View className="flex-1 gap-base">
+          <Text variant="headline-lg-mobile" className="text-on-surface">
+            Tu inventario
           </Text>
-        ) : null}
+          {garments.isSuccess ? (
+            <Text variant="body-md" className="text-on-surface-variant">
+              {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
+            </Text>
+          ) : null}
+        </View>
+        <Button label="Añadir prenda" onPress={addGarment} />
       </View>
       {items.length > 0 ? (
         <>
@@ -88,7 +95,8 @@ export function InventoryPage() {
     return (
       <EmptyStateTemplate
         title="Tu armario está vacío"
-        description="Añade prendas desde la app móvil y aparecerán aquí."
+        description="Sube la foto de una prenda para empezar."
+        action={<Button label="Añadir prenda" onPress={addGarment} />}
       />
     );
   }

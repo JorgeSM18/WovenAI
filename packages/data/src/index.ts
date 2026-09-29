@@ -31,7 +31,12 @@ export type { CreateGarmentInput, WardrobeItem, GarmentDetail } from './garment/
 export { useGarmentCount } from './garment/useGarmentCount';
 export { useCreateGarment } from './garment/useCreateGarment';
 export { useGarments, useGarment, useForgottenGarments } from './garment/useGarments';
-export { useSetFavorite, useDeleteGarment, useMarkGarmentWorn } from './garment/useGarmentActions';
+export {
+  useSetFavorite,
+  useDeleteGarment,
+  useMarkGarmentWorn,
+  useRemoveGarmentBackground,
+} from './garment/useGarmentActions';
 export { saveOutfit, listOutfits, getOutfit } from './outfit/outfitRepository';
 export type {
   CreateOutfitInput,
@@ -88,3 +93,5 @@ export type { ImageType, NewImageAsset } from './image/imageAssetRepository';
 export { uploadImage } from './image/uploadImage';
 export type { UploadImageInput, UploadedImage } from './image/uploadImage';
 export { useUploadImage } from './image/useUploadImage';
+export { useGarmentDraft } from './garment/useGarmentDraft';
+export { applyClassification, type GarmentSuggestion } from './garment/garmentSuggestion';

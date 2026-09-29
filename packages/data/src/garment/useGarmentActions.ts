@@ -1,9 +1,11 @@
+import { removeBackground } from '@woven/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../queryKeys';
 import { useSupabaseClient } from '../supabaseContext';
 import {
   deleteGarment,
+  linkProcessedImage,
   markGarmentWorn,
   setGarmentFavorite,
   type GarmentDetail,
@@ -71,6 +73,25 @@ export function useDeleteGarment(userId: string) {
       queryClient.removeQueries({ queryKey: queryKeys.garment(id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.garments(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.garmentCount(userId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.forgottenGarments(userId) });
+    },
+  });
+}
+
+/** Removes a saved garment's photo background (self-hosted rembg via Edge) and
+ *  links the cutout, then refreshes the lists so the cutout replaces the photo.
+ *  Fire-and-forget from the caller's view: a failure leaves the original photo. */
+export function useRemoveGarmentBackground(userId: string) {
+  const client = useSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ garmentId, imageId }: { garmentId: string; imageId: string }) => {
+      const processedId = await removeBackground(client, imageId);
+      await linkProcessedImage(client, garmentId, processedId);
+    },
+    onSuccess: (_data, { garmentId }) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.garment(garmentId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.garments(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.forgottenGarments(userId) });
     },
   });

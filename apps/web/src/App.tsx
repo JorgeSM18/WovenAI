@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router';
 
 import { AppProviders } from './providers';
 import { AppLayout } from './routes/AppLayout';
+import { GarmentNewPage } from './routes/GarmentNewPage';
 import { GarmentPage } from './routes/GarmentPage';
 import { HomePage } from './routes/HomePage';
 import { InventoryPage } from './routes/InventoryPage';
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
       { index: true, element: <Navigate to="/home" replace /> },
       { path: '/home', element: <HomePage /> },
       { path: '/inventory', element: <InventoryPage /> },
+      { path: '/garment/new', element: <GarmentNewPage /> },
       { path: '/garment/:id', element: <GarmentPage /> },
       { path: '/outfits', element: <OutfitsPage /> },
       { path: '/outfit/:id', element: <OutfitPage /> },
