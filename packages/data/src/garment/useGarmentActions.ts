@@ -96,3 +96,29 @@ export function useRemoveGarmentBackground(userId: string) {
     },
   });
 }
+
+/** The garment detail's actions (favorite, worn today, delete) with one
+ *  user-facing error for whichever failed — shared by mobile and web. */
+export function useGarmentDetailActions(userId: string, garmentId: string) {
+  const setFavorite = useSetFavorite(userId);
+  const markWorn = useMarkGarmentWorn(userId);
+  const remove = useDeleteGarment(userId);
+
+  return {
+    toggleFavorite: (isFavorite: boolean) =>
+      setFavorite.mutate({ id: garmentId, isFavorite: !isFavorite }),
+    markWorn: () => markWorn.mutate(garmentId),
+    isMarkingWorn: markWorn.isPending,
+    /** Soft-deletes the garment; `onDeleted` runs once it's gone. */
+    deleteGarment: (onDeleted: () => void, onSettled?: () => void) =>
+      remove.mutate(garmentId, { onSuccess: onDeleted, onSettled }),
+    isDeleting: remove.isPending,
+    error: markWorn.isError
+      ? 'No se pudo marcar como usada. Inténtalo de nuevo.'
+      : remove.isError
+        ? 'No se pudo eliminar la prenda. Inténtalo de nuevo.'
+        : setFavorite.isError
+          ? 'No se pudo actualizar el favorito. Inténtalo de nuevo.'
+          : null,
+  };
+}

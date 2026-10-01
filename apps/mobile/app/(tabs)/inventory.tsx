@@ -3,9 +3,11 @@ import { useGarments } from '@woven/data';
 import {
   AppHeader,
   EmptyStateTemplate,
+  ErrorState,
   Fab,
   GarmentCard,
   Icon,
+  ListSkeleton,
   SearchBar,
   Text,
   ViewModeToggle,
@@ -33,7 +35,7 @@ export default function InventoryScreen() {
   const [mode, setMode] = useState('editorial');
   const filtered = items.filter((item) => matchesWardrobeQuery(item, query));
 
-  const isEmpty = items.length === 0 && !garments.isPending;
+  const isEmpty = garments.isSuccess && items.length === 0;
   const { width } = useWindowDimensions();
   // Editorial keeps single big cards; compact adapts its column count to width
   // so tablets don't stretch two cards across the screen.
@@ -48,11 +50,13 @@ export default function InventoryScreen() {
           <Text variant="headline-lg-mobile" className="text-on-surface">
             Tu inventario
           </Text>
-          <Text variant="body-md" className="text-on-surface-variant">
-            {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
-          </Text>
+          {garments.isSuccess ? (
+            <Text variant="body-md" className="text-on-surface-variant">
+              {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
+            </Text>
+          ) : null}
         </View>
-        {!isEmpty ? (
+        {items.length > 0 ? (
           <>
             <SearchBar placeholder="Busca en tu armario…" value={query} onChangeText={setQuery} />
             <ViewModeToggle options={VIEW_MODES} value={mode} onChange={setMode} />
@@ -60,7 +64,11 @@ export default function InventoryScreen() {
         ) : null}
       </View>
 
-      {garments.isPending ? null : isEmpty ? (
+      {garments.isPending ? (
+        <ListSkeleton variant="garments" />
+      ) : garments.isError ? (
+        <ErrorState title="No pudimos cargar tu armario" onRetry={() => void garments.refetch()} />
+      ) : isEmpty ? (
         <EmptyStateTemplate
           title="Tu armario está vacío"
           description="Pulsa el botón + para añadir tu primera prenda."

@@ -36,6 +36,7 @@ export {
   useDeleteGarment,
   useMarkGarmentWorn,
   useRemoveGarmentBackground,
+  useGarmentDetailActions,
 } from './garment/useGarmentActions';
 export { saveOutfit, listOutfits, getOutfit } from './outfit/outfitRepository';
 export type {

@@ -1,5 +1,15 @@
 import { useOutfits } from '@woven/data';
-import { AppHeader, Button, EmptyStateTemplate, Fab, Icon, OutfitCard, Text } from '@woven/ui';
+import {
+  AppHeader,
+  Button,
+  EmptyStateTemplate,
+  ErrorState,
+  Fab,
+  Icon,
+  ListSkeleton,
+  OutfitCard,
+  Text,
+} from '@woven/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
@@ -12,7 +22,7 @@ export default function OutfitsScreen() {
   const userId = session?.user.id ?? '';
   const outfits = useOutfits(userId);
   const items = outfits.data ?? [];
-  const isEmpty = items.length === 0 && !outfits.isPending;
+  const isEmpty = outfits.isSuccess && items.length === 0;
   const { width } = useWindowDimensions();
   const columns = Math.max(2, Math.floor(width / 200));
 
@@ -24,12 +34,18 @@ export default function OutfitsScreen() {
         <Text variant="headline-lg-mobile" className="text-on-surface">
           Tus looks
         </Text>
-        <Text variant="body-md" className="text-on-surface-variant">
-          {items.length} {items.length === 1 ? 'look guardado' : 'looks guardados'}
-        </Text>
+        {outfits.isSuccess ? (
+          <Text variant="body-md" className="text-on-surface-variant">
+            {items.length} {items.length === 1 ? 'look guardado' : 'looks guardados'}
+          </Text>
+        ) : null}
       </View>
 
-      {isEmpty ? (
+      {outfits.isPending ? (
+        <ListSkeleton variant="outfits" />
+      ) : outfits.isError ? (
+        <ErrorState title="No pudimos cargar tus looks" onRetry={() => void outfits.refetch()} />
+      ) : isEmpty ? (
         <EmptyStateTemplate
           title="Aún no tienes looks"
           description="Combina tus prendas en el Estudio y guarda tu primer look."

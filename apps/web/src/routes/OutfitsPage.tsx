@@ -1,5 +1,5 @@
 import { useAuth, useOutfits } from '@woven/data';
-import { Button, EmptyStateTemplate, OutfitCard, Skeleton, Text } from '@woven/ui';
+import { Button, EmptyStateTemplate, ErrorState, ListSkeleton, OutfitCard, Text } from '@woven/ui';
 import { useNavigate } from 'react-router';
 import { FlatList, useWindowDimensions, View } from 'react-native';
 
@@ -41,21 +41,14 @@ export function OutfitsPage() {
     return (
       <View className="gap-md p-md">
         {header}
-        <View className="flex-row gap-sm">
-          {[0, 1, 2].map((key) => (
-            <Skeleton key={key} className="aspect-square flex-1 rounded-lg" />
-          ))}
-        </View>
+        <ListSkeleton variant="outfits" />
       </View>
     );
   }
 
   if (outfits.isError) {
     return (
-      <EmptyStateTemplate
-        title="No pudimos cargar tus looks"
-        description="Revisa tu conexión e inténtalo de nuevo."
-      />
+      <ErrorState title="No pudimos cargar tus looks" onRetry={() => void outfits.refetch()} />
     );
   }
 

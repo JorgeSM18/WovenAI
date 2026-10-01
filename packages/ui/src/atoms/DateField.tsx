@@ -1,10 +1,11 @@
 import { formatTripDay } from '@woven/core';
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 
+import { Button } from './Button';
+import { Icon } from './Icon';
 import { Text } from './Text';
-
+import { Calendar } from '../organisms/Calendar';
 export type DateFieldProps = {
   label: string;
   /** ISO date (YYYY-MM-DD) or '' when unset. */
@@ -14,15 +15,11 @@ export type DateFieldProps = {
   minDate?: string;
 };
 
-/** Date input (native): shows the value and opens the platform date picker.
- *  The web variant (DateField.web.tsx) opens the Woven calendar instead. */
+/** Date input: a field styled like Input that opens the Woven calendar in a
+ *  dialog — the same on mobile and web (no platform date picker). */
 export function DateField({ label, value, onChange, minDate }: DateFieldProps) {
   const [open, setOpen] = useState(false);
-
-  const onPickerChange = (event: DateTimePickerEvent, date?: Date) => {
-    setOpen(false);
-    if (event.type === 'set' && date) onChange(date.toISOString().slice(0, 10));
-  };
+  const display = value ? formatTripDay(value, true) : '';
 
   return (
     <View className="gap-xs">
@@ -31,22 +28,42 @@ export function DateField({ label, value, onChange, minDate }: DateFieldProps) {
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ? formatTripDay(value, true) : 'sin definir'}`}
+        accessibilityLabel={`${label}: ${display || 'sin definir'}`}
         onPress={() => setOpen(true)}
-        className="min-h-touch-target-min justify-center border-b border-outline-variant py-xs"
+        className="min-h-touch-target-min flex-row items-center justify-between border-b border-outline-variant"
       >
-        <Text variant="body-lg" className={value ? 'text-on-surface' : 'text-outline'}>
-          {value ? formatTripDay(value, true) : 'Elige una fecha'}
+        <Text variant="body-lg" className={display ? 'text-on-surface' : 'text-outline'}>
+          {display || 'Elige una fecha'}
         </Text>
+        <Icon name="calendar-month-outline" size={22} className="text-on-surface-variant" />
       </Pressable>
-      {open ? (
-        <DateTimePicker
-          value={value ? new Date(`${value}T00:00:00Z`) : new Date()}
-          mode="date"
-          minimumDate={minDate ? new Date(`${minDate}T00:00:00Z`) : undefined}
-          onChange={onPickerChange}
-        />
-      ) : null}
+
+      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+        <View className="flex-1 items-center justify-center p-md">
+          <Pressable
+            accessibilityLabel="Cerrar calendario"
+            onPress={() => setOpen(false)}
+            className="absolute inset-0 bg-scrim/50"
+          />
+          <View
+            accessibilityViewIsModal
+            className="w-full max-w-sm gap-md rounded-xl bg-surface p-md"
+          >
+            <Text variant="label-caps" className="text-on-surface-variant">
+              {label}
+            </Text>
+            <Calendar
+              value={value}
+              minDate={minDate}
+              onChange={(next) => {
+                onChange(next);
+                setOpen(false);
+              }}
+            />
+            <Button label="Cancelar" variant="secondary" onPress={() => setOpen(false)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

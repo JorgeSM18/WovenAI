@@ -1,6 +1,16 @@
 import { formatTripRange, TRIP_STATUS_LABELS } from '@woven/core';
 import { useTrips } from '@woven/data';
-import { AppHeader, Button, EmptyStateTemplate, Fab, Icon, Text, TripCard } from '@woven/ui';
+import {
+  AppHeader,
+  Button,
+  EmptyStateTemplate,
+  ErrorState,
+  Fab,
+  Icon,
+  ListSkeleton,
+  Text,
+  TripCard,
+} from '@woven/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -13,7 +23,7 @@ export default function TripsScreen() {
   const userId = session?.user.id ?? '';
   const trips = useTrips(userId);
   const items = trips.data ?? [];
-  const isEmpty = items.length === 0 && !trips.isPending;
+  const isEmpty = trips.isSuccess && items.length === 0;
 
   return (
     <View className="flex-1 bg-background">
@@ -23,12 +33,18 @@ export default function TripsScreen() {
         <Text variant="headline-lg-mobile" className="text-on-surface">
           Tus viajes
         </Text>
-        <Text variant="body-md" className="text-on-surface-variant">
-          {items.length} {items.length === 1 ? 'viaje planificado' : 'viajes planificados'}
-        </Text>
+        {trips.isSuccess ? (
+          <Text variant="body-md" className="text-on-surface-variant">
+            {items.length} {items.length === 1 ? 'viaje planificado' : 'viajes planificados'}
+          </Text>
+        ) : null}
       </View>
 
-      {isEmpty ? (
+      {trips.isPending ? (
+        <ListSkeleton variant="rows" />
+      ) : trips.isError ? (
+        <ErrorState title="No pudimos cargar tus viajes" onRetry={() => void trips.refetch()} />
+      ) : isEmpty ? (
         <EmptyStateTemplate
           title="Aún no tienes viajes"
           description="Planifica tu primer viaje y prepara el equipaje según el clima del destino."

@@ -3,9 +3,10 @@ import { useAuth, useGarments } from '@woven/data';
 import {
   Button,
   EmptyStateTemplate,
+  ErrorState,
   GarmentCard,
   SearchBar,
-  Skeleton,
+  ListSkeleton,
   Text,
   ViewModeToggle,
 } from '@woven/ui';
@@ -73,21 +74,14 @@ export function InventoryPage() {
     return (
       <View className="gap-md p-md">
         {header}
-        <View className="flex-row gap-sm">
-          {[0, 1, 2].map((key) => (
-            <Skeleton key={key} className="aspect-[3/4] flex-1 rounded-lg" />
-          ))}
-        </View>
+        <ListSkeleton variant="garments" />
       </View>
     );
   }
 
   if (garments.isError) {
     return (
-      <EmptyStateTemplate
-        title="No pudimos cargar tu armario"
-        description="Revisa tu conexión e inténtalo de nuevo."
-      />
+      <ErrorState title="No pudimos cargar tu armario" onRetry={() => void garments.refetch()} />
     );
   }
 

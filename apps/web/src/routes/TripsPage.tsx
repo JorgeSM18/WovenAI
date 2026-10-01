@@ -1,6 +1,6 @@
 import { formatTripRange, TRIP_STATUS_LABELS } from '@woven/core';
 import { useAuth, useTrips } from '@woven/data';
-import { Button, EmptyStateTemplate, Skeleton, Text, TripCard } from '@woven/ui';
+import { Button, EmptyStateTemplate, ErrorState, ListSkeleton, Text, TripCard } from '@woven/ui';
 import { useNavigate } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
@@ -15,12 +15,7 @@ export function TripsPage() {
   };
 
   if (trips.isError) {
-    return (
-      <EmptyStateTemplate
-        title="No pudimos cargar tus viajes"
-        description="Revisa tu conexión e inténtalo de nuevo."
-      />
-    );
+    return <ErrorState title="No pudimos cargar tus viajes" onRetry={() => void trips.refetch()} />;
   }
 
   if (trips.isSuccess && items.length === 0) {
@@ -52,19 +47,21 @@ export function TripsPage() {
           <Button label="Planificar viaje" onPress={planTrip} />
         </View>
 
-        {trips.isPending
-          ? [0, 1].map((key) => <Skeleton key={key} className="h-24 w-full rounded-lg" />)
-          : items.map((trip) => (
-              <TripCard
-                key={trip.id}
-                destination={trip.destination}
-                status={TRIP_STATUS_LABELS[trip.status]}
-                dates={formatTripRange(trip.startDate, trip.endDate, currentYear)}
-                onPress={() => {
-                  void navigate(`/trip/${trip.id}`);
-                }}
-              />
-            ))}
+        {trips.isPending ? (
+          <ListSkeleton variant="rows" />
+        ) : (
+          items.map((trip) => (
+            <TripCard
+              key={trip.id}
+              destination={trip.destination}
+              status={TRIP_STATUS_LABELS[trip.status]}
+              dates={formatTripRange(trip.startDate, trip.endDate, currentYear)}
+              onPress={() => {
+                void navigate(`/trip/${trip.id}`);
+              }}
+            />
+          ))
+        )}
       </View>
     </ScrollView>
   );

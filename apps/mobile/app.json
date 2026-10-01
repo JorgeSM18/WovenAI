@@ -20,11 +20,10 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Woven to use your camera to capture garments."
+          "cameraPermission": "Woven usa la cámara para fotografiar tus prendas."
         }
       ],
       "expo-image",
-      "@react-native-community/datetimepicker",
       "expo-font",
       [
         "expo-splash-screen",

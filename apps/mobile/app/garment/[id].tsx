@@ -1,6 +1,7 @@
 import { categoryLabel, colorLabel, formatLastWorn, seasonLabel, STATUS_LABELS } from '@woven/core';
-import { useDeleteGarment, useGarment, useMarkGarmentWorn, useSetFavorite } from '@woven/data';
+import { useGarment, useGarmentDetailActions } from '@woven/data';
 import {
+  ConfirmDialog,
   FavoriteButton,
   FlowHeader,
   FullScreenFlowTemplate,
@@ -9,7 +10,8 @@ import {
   Text,
 } from '@woven/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 import { useAuth } from '../../src/providers/AuthProvider';
 
@@ -17,24 +19,9 @@ export default function GarmentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const garmentId = id ?? '';
   const { session } = useAuth();
-  const userId = session?.user.id ?? '';
-
   const garment = useGarment(garmentId);
-  const setFavorite = useSetFavorite(userId);
-  const markWorn = useMarkGarmentWorn(userId);
-  const remove = useDeleteGarment(userId);
-
-  const confirmDelete = () => {
-    Alert.alert('Eliminar prenda', 'Esta prenda se quitará de tu armario.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Eliminar',
-        style: 'destructive',
-        onPress: () => remove.mutate(garmentId, { onSuccess: () => router.back() }),
-      },
-    ]);
-  };
-
+  const actions = useGarmentDetailActions(session?.user.id ?? '', garmentId);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const isFavorite = garment.data?.isFavorite ?? false;
 
   const header = (
@@ -45,7 +32,7 @@ export default function GarmentDetailScreen() {
         garment.data ? (
           <FavoriteButton
             isFavorite={isFavorite}
-            onToggle={() => setFavorite.mutate({ id: garmentId, isFavorite: !isFavorite })}
+            onToggle={() => actions.toggleFavorite(isFavorite)}
           />
         ) : null
       }
@@ -72,15 +59,31 @@ export default function GarmentDetailScreen() {
               season={garment.data.season && seasonLabel(garment.data.season)}
               status={STATUS_LABELS[garment.data.status]}
               lastWorn={formatLastWorn(garment.data.lastWornAt)}
-              error={markWorn.isError ? 'No se pudo marcar como usada. Inténtalo de nuevo.' : null}
-              isMarkingWorn={markWorn.isPending}
-              isDeleting={remove.isPending}
-              onMarkWorn={() => markWorn.mutate(garmentId)}
-              onDelete={confirmDelete}
+              error={actions.error}
+              isMarkingWorn={actions.isMarkingWorn}
+              isDeleting={actions.isDeleting}
+              onMarkWorn={actions.markWorn}
+              onDelete={() => setConfirmingDelete(true)}
             />
           )}
         </View>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmingDelete}
+        title="¿Eliminar esta prenda?"
+        message="Se quitará de tu armario. Los looks y viajes donde aparece la conservan."
+        confirmLabel="Eliminar"
+        destructive
+        isBusy={actions.isDeleting}
+        onCancel={() => setConfirmingDelete(false)}
+        onConfirm={() =>
+          actions.deleteGarment(
+            () => router.back(),
+            () => setConfirmingDelete(false),
+          )
+        }
+      />
     </FullScreenFlowTemplate>
   );
 }

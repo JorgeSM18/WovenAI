@@ -1,11 +1,5 @@
 import { categoryLabel, colorLabel, formatLastWorn, seasonLabel, STATUS_LABELS } from '@woven/core';
-import {
-  useAuth,
-  useDeleteGarment,
-  useGarment,
-  useMarkGarmentWorn,
-  useSetFavorite,
-} from '@woven/data';
+import { useAuth, useGarment, useGarmentDetailActions } from '@woven/data';
 import {
   ConfirmDialog,
   FavoriteButton,
@@ -24,23 +18,14 @@ export function GarmentPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { session } = useAuth();
-  const userId = session?.user.id ?? '';
-
   const garment = useGarment(id);
-  const setFavorite = useSetFavorite(userId);
-  const markWorn = useMarkGarmentWorn(userId);
-  const remove = useDeleteGarment(userId);
+  const actions = useGarmentDetailActions(session?.user.id ?? '', id);
 
   const back = () => {
     void navigate('/inventory');
   };
 
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const actionError = markWorn.isError
-    ? 'No se pudo marcar como usada. Inténtalo de nuevo.'
-    : remove.isError
-      ? 'No se pudo eliminar la prenda. Inténtalo de nuevo.'
-      : null;
 
   const isFavorite = garment.data?.isFavorite ?? false;
 
@@ -53,7 +38,7 @@ export function GarmentPage() {
           garment.data ? (
             <FavoriteButton
               isFavorite={isFavorite}
-              onToggle={() => setFavorite.mutate({ id, isFavorite: !isFavorite })}
+              onToggle={() => actions.toggleFavorite(isFavorite)}
             />
           ) : null
         }
@@ -76,10 +61,10 @@ export function GarmentPage() {
               season={garment.data.season && seasonLabel(garment.data.season)}
               status={STATUS_LABELS[garment.data.status]}
               lastWorn={formatLastWorn(garment.data.lastWornAt)}
-              error={actionError}
-              isMarkingWorn={markWorn.isPending}
-              isDeleting={remove.isPending}
-              onMarkWorn={() => markWorn.mutate(id)}
+              error={actions.error}
+              isMarkingWorn={actions.isMarkingWorn}
+              isDeleting={actions.isDeleting}
+              onMarkWorn={actions.markWorn}
               onDelete={() => setConfirmingDelete(true)}
             />
           )}
@@ -92,14 +77,9 @@ export function GarmentPage() {
         message="Se quitará de tu armario. Los looks y viajes donde aparece la conservan."
         confirmLabel="Eliminar"
         destructive
-        isBusy={remove.isPending}
+        isBusy={actions.isDeleting}
         onCancel={() => setConfirmingDelete(false)}
-        onConfirm={() =>
-          remove.mutate(id, {
-            onSuccess: back,
-            onSettled: () => setConfirmingDelete(false),
-          })
-        }
+        onConfirm={() => actions.deleteGarment(back, () => setConfirmingDelete(false))}
       />
     </View>
   );
