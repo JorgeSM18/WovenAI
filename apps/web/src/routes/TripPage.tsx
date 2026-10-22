@@ -9,8 +9,16 @@ import {
   useTripGarments,
   useTripWeather,
   useToggleTripGarment,
+  useTripPlanner,
 } from '@woven/data';
-import { FlowHeader, Skeleton, Text, TripDayRow, TripPackingSection } from '@woven/ui';
+import {
+  FlowHeader,
+  Skeleton,
+  Text,
+  TripDayRow,
+  TripPackingSection,
+  TripPlanSection,
+} from '@woven/ui';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
@@ -29,6 +37,7 @@ export function TripPage() {
   const days = useTripDays(id);
   const assign = useAssignOutfitToDay(id);
   const weather = useTripWeather(id);
+  const planner = useTripPlanner(userId, id);
 
   const packedIds = new Set(packed.data?.map((item) => item.garmentId));
   const outfitByDate = new Map(days.data?.map((day) => [day.date, day.outfitId]));
@@ -56,6 +65,16 @@ export function TripPage() {
               <Text variant="body-md" className="text-on-surface-variant">
                 {formatTripRange(trip.data.startDate, trip.data.endDate, new Date().getFullYear())}
               </Text>
+
+              <TripPlanSection
+                view={planner.view}
+                canGenerate={planner.canGenerate}
+                onGenerate={planner.generate}
+                onApply={planner.applyPlan}
+                onDiscard={planner.discard}
+                isApplying={planner.isApplying}
+                applyError={planner.applyError}
+              />
 
               <TripPackingSection
                 garments={wardrobe.data ?? []}

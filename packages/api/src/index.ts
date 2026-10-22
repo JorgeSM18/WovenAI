@@ -23,3 +23,5 @@ export type { GarmentMatch } from './edge/searchGarments';
 export { recommendOutfit, outfitRecommendationSchema } from './edge/recommendOutfit';
 export type { OutfitRecommendation } from './edge/recommendOutfit';
 export { deleteAccount } from './edge/deleteAccount';
+export { planTrip, tripPlanResponseSchema } from './edge/planTrip';
+export type { TripPlanResponse } from './edge/planTrip';

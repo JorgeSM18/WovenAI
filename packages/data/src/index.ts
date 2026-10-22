@@ -66,6 +66,9 @@ export {
   useToggleTripGarment,
   useTripDays,
   useAssignOutfitToDay,
+  usePlanTrip,
+  useApplyTripPlan,
+  type TripPlanResult,
 } from './trip/useTrips';
 export {
   useTripWeather,
@@ -97,3 +100,4 @@ export { useUploadImage } from './image/useUploadImage';
 export { useGarmentDraft } from './garment/useGarmentDraft';
 export { applyClassification, type GarmentSuggestion } from './garment/garmentSuggestion';
 export { useStudioActions, useOutfitMatch, type OutfitMatch } from './outfit/useStudioActions';
+export { useTripPlanner, type TripPlanView } from './trip/useTripPlanner';

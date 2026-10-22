@@ -65,6 +65,9 @@ export { TripForm, type TripFormProps } from './organisms/TripForm';
 export {
   TripPackingSection,
   TripDayRow,
+  TripPlanSection,
+  type TripPlanSectionProps,
+  type TripPlanSectionView,
   type PackableGarment,
   type TripPackingSectionProps,
   type TripDayRowProps,

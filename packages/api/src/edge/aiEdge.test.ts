@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { classificationSchema } from './classifyGarment';
 import { weatherSnapshotSchema } from './getWeather';
 import { outfitRecommendationSchema } from './recommendOutfit';
+import { tripPlanResponseSchema } from './planTrip';
 
 describe('classificationSchema', () => {
   it('accepts a full suggestion and an empty one', () => {
@@ -67,5 +68,23 @@ describe('outfitRecommendationSchema', () => {
         conflicts: [],
       }).matchScore,
     ).toBeNull();
+  });
+});
+
+describe('tripPlanResponseSchema', () => {
+  it('accepts a proposal and the fallback shapes', () => {
+    expect(
+      tripPlanResponseSchema.parse({
+        status: 'ok',
+        days: [{ date: '2026-10-02', garmentIds: ['a'], note: 'Día de lluvia' }],
+      }).days,
+    ).toHaveLength(1);
+    expect(tripPlanResponseSchema.parse({ status: 'unavailable', days: [] }).status).toBe(
+      'unavailable',
+    );
+  });
+
+  it('rejects an unknown status', () => {
+    expect(() => tripPlanResponseSchema.parse({ status: 'maybe', days: [] })).toThrow();
   });
 });

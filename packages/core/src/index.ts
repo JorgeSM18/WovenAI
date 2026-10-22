@@ -42,3 +42,4 @@ export { validateProfileEdit, MIN_PASSWORD_LENGTH } from './profileEdit';
 export { fitWithin, MAX_IMAGE_EDGE } from './imageSize';
 export { monthGrid, shiftMonth, toIsoDate, MONTH_NAMES_ES, WEEKDAYS_ES } from './calendar';
 export { matchLabel, autoLayoutOutfit } from './outfit';
+export { sanitizeTripPlan, type TripPlan, type TripPlanDay } from './tripPlan';
