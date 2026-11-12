@@ -30,12 +30,12 @@ export {
 export type { CreateGarmentInput, WardrobeItem, GarmentDetail } from './garment/garmentRepository';
 export { useGarmentCount } from './garment/useGarmentCount';
 export { useCreateGarment } from './garment/useCreateGarment';
+export { usePendingCutouts } from './garment/usePendingCutouts';
 export { useGarments, useGarment, useForgottenGarments } from './garment/useGarments';
 export {
   useSetFavorite,
   useDeleteGarment,
   useMarkGarmentWorn,
-  useRemoveGarmentBackground,
   useGarmentDetailActions,
 } from './garment/useGarmentActions';
 export { saveOutfit, listOutfits, getOutfit } from './outfit/outfitRepository';

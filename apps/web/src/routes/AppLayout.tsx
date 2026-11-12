@@ -1,4 +1,4 @@
-import { useAuth } from '@woven/data';
+import { useAuth, usePendingCutouts } from '@woven/data';
 import { BottomNavBar, Icon, IconButton, MAIN_NAV_ITEMS, TopNavBar } from '@woven/ui';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useWindowDimensions, View } from 'react-native';
@@ -19,7 +19,9 @@ const TOP_NAV_MIN_WIDTH = 768;
 /** Authenticated shell: auth gate + navigation (top nav on wide screens, bottom
  *  nav on phones, as in docs/ARCHITECTURE/05 §5.6) around a centered column. */
 export function AppLayout() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, session } = useAuth();
+  // Finishes cutouts left pending (rembg was down, the tab was closed…).
+  usePendingCutouts(session?.user.id ?? '');
   const location = useLocation();
   const navigate = useNavigate();
   const { width } = useWindowDimensions();

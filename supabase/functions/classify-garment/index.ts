@@ -78,6 +78,9 @@ Deno.serve(async (req) => {
       .from('image_asset')
       .select('storage_path, mime')
       .eq('id', body.image_asset_id)
+      // Privacy rule (ADR-016): only a cutout may reach the external AI, never
+      // the original photo — enforced here, not just by the client.
+      .eq('type', 'processed')
       .single();
     if (error || !asset) return json(EMPTY, 200);
 

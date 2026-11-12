@@ -97,6 +97,25 @@ export async function linkProcessedImage(
   if (error) throw error;
 }
 
+export type PendingCutout = { garmentId: string; imageId: string };
+
+/** Garments that have a photo but no background-removed image yet. The database
+ *  is the queue, so pending work survives an app restart or a page reload. */
+export async function listPendingCutouts(client: WovenClient): Promise<PendingCutout[]> {
+  const { data, error } = await client
+    .from('garment')
+    .select('id, original_image_id')
+    .is('deleted_at', null)
+    .is('processed_image_id', null)
+    .not('original_image_id', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(20); // one batch per run; the next run picks up the rest
+  if (error) throw error;
+  return data.flatMap((row) =>
+    row.original_image_id ? [{ garmentId: row.id, imageId: row.original_image_id }] : [],
+  );
+}
+
 /** Records that the garment was worn now (drives Forgotten Pieces). */
 export async function markGarmentWorn(client: WovenClient, id: string): Promise<void> {
   const { error } = await client

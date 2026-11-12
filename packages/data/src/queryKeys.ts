@@ -5,6 +5,8 @@ export const queryKeys = {
   garmentCount: (userId: string) => ['garment', userId, 'count'] as const,
   garments: (userId: string) => ['garment', userId, 'list'] as const,
   forgottenGarments: (userId: string) => ['garment', userId, 'forgotten'] as const,
+  /** Garments still waiting for their background-removed image. */
+  pendingCutouts: (userId: string) => ['garment', userId, 'pending-cutouts'] as const,
   garment: (id: string) => ['garment', 'detail', id] as const,
   outfits: (userId: string) => ['outfit', userId, 'list'] as const,
   outfit: (id: string) => ['outfit', 'detail', id] as const,

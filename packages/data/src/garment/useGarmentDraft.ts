@@ -2,7 +2,9 @@ import type { Season } from '@woven/core';
 import { useState } from 'react';
 
 import { useClassifyGarment, useRemoveBackground } from '../ai/useAi';
+import { deleteImageAssets } from '../image/imageAssetRepository';
 import { useCategories, useColors } from '../reference/useReference';
+import { useSupabaseClient } from '../supabaseContext';
 import { applyClassification } from './garmentSuggestion';
 import { useCreateGarment } from './useCreateGarment';
 
@@ -14,6 +16,7 @@ import { useCreateGarment } from './useCreateGarment';
  * navigation) stay in the app around `save`.
  */
 export function useGarmentDraft(userId: string, imageId: string | null) {
+  const client = useSupabaseClient();
   const categories = useCategories();
   const colors = useColors();
   const create = useCreateGarment(userId);
@@ -38,6 +41,20 @@ export function useGarmentDraft(userId: string, imageId: string | null) {
     setProcessedImageId(null);
     setSuggestError(null);
     setSaveError(null);
+    create.reset();
+  };
+
+  /** Abandons the draft: deletes its uploaded photo and cutout (plus any other
+   *  unsaved uploads passed in) so they don't stay orphaned in Storage. Best
+   *  effort, and a no-op once the garment is being or has been saved. */
+  const discard = (otherImageIds: string[] = []) => {
+    if (create.isPending || create.isSuccess) return;
+    const ids = [imageId, processedImageId, ...otherImageIds].filter(
+      (id): id is string => id !== null,
+    );
+    void deleteImageAssets(client, ids).catch((err: unknown) => {
+      console.error('[garment] discard failed', err);
+    });
   };
 
   const suggest = async () => {
@@ -112,5 +129,6 @@ export function useGarmentDraft(userId: string, imageId: string | null) {
     isSaving: create.isPending,
     saveError,
     reset,
+    discard,
   };
 }

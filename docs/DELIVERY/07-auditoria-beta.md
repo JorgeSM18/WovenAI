@@ -8,6 +8,22 @@
 - Ejecutado: `pnpm lint` ✅ · `pnpm typecheck` ✅ · `pnpm test` ✅ (80 tests en 6 paquetes: core 36, api 19, data 13, store 7, config 3, analytics 2). Lint y typecheck salieron de la caché de Turbo (mismo árbol).
 - **No ejecutado:** la app Expo (no hay dispositivo/emulador en este entorno), las Edge Functions (Deno) ni la BD local de Woven (los contenedores Docker activos son de otro proyecto, y arrancarla aplicaría migraciones, cosa que pediste no hacer). Por eso **ningún flujo se marca "Completa"**: lo que tiene el código entero sin fallos visibles aparece como **"No verificada (código completo)"**.
 
+> **Actualización 2026-11-11 (rama `fix/T-0902-recorte-fondo`).** Cerrado en código y probado en local
+> (Supabase + rembg en Docker, `supabase/tests/remove-background.e2e.mjs` y la web en navegador):
+>
+> - **OPS-001 (parte de repo):** el servicio rembg existe en `services/rembg` (modelo `isnet-general-use`).
+>   Sigue pendiente **desplegarlo** para el proyecto hosted (`D5`) y fijar `REMBG_URL`.
+> - **Recorte roto aunque rembg respondiera:** `remove-background` guardaba con `service_role`, que no
+>   tiene GRANT sobre `image_asset` → `record_failed` + PNG huérfano. Ahora opera como el usuario (RLS),
+>   es idempotente (migración `0016`) y valida la salida del modelo.
+> - **CAP-002:** la cola de recortes es la BD (`usePendingCutouts`); sobrevive a cerrar la app o recargar.
+> - **ACC-001:** el borrado de cuenta vacía Storage paginando y no borra la cuenta si la purga falla.
+> - **AI-001:** `classify-garment` solo acepta `image_asset.type = 'processed'`.
+> - **IMG-003 (parcial):** al abandonar el alta se borran la foto y su recorte; falta el barrido en
+>   servidor para cierres de pestaña o de la app.
+>
+> El resto del documento describe el estado previo a estos cambios.
+
 ---
 
 ## 1. Resumen ejecutivo

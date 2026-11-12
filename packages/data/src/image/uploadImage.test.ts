@@ -16,9 +16,10 @@ function makeClient() {
   const from = vi.fn(() => ({ insert }));
   const uploadToSignedUrl = vi.fn().mockResolvedValue({ error: null });
   const upload = vi.fn().mockResolvedValue({ error: null });
-  const storageFrom = vi.fn(() => ({ uploadToSignedUrl, upload }));
+  const remove = vi.fn().mockResolvedValue({ error: null });
+  const storageFrom = vi.fn(() => ({ uploadToSignedUrl, upload, remove }));
   const client = { from, storage: { from: storageFrom } } as unknown as WovenClient;
-  return { client, insert, uploadToSignedUrl, upload };
+  return { client, insert, single, uploadToSignedUrl, upload, remove };
 }
 
 const input: UploadImageInput = {
@@ -73,5 +74,13 @@ describe('uploadImage', () => {
     upload.mockResolvedValue({ error: new Error('storage denied') });
 
     await expect(uploadImage(client, input)).rejects.toThrow('storage denied');
+  });
+
+  it('removes the uploaded file when its image_asset row cannot be recorded', async () => {
+    const { client, single, remove } = makeClient();
+    single.mockResolvedValue({ data: null, error: new Error('insert denied') });
+
+    await expect(uploadImage(client, input)).rejects.toThrow('insert denied');
+    expect(remove).toHaveBeenCalledWith(['u1/original/x.jpg']);
   });
 });

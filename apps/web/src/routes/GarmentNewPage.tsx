@@ -1,10 +1,4 @@
-import {
-  useAuth,
-  useGarmentDraft,
-  useImageUrl,
-  useRemoveGarmentBackground,
-  useUploadImage,
-} from '@woven/data';
+import { useAuth, useGarmentDraft, useImageUrl, useUploadImage } from '@woven/data';
 import { Button, EmptyStateTemplate, FlowHeader, GarmentForm, Icon, Text } from '@woven/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -19,7 +13,6 @@ export function GarmentNewPage() {
   const userId = session?.user.id ?? '';
   const navigate = useNavigate();
   const upload = useUploadImage();
-  const removeBackground = useRemoveGarmentBackground(userId);
 
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [imageId, setImageId] = useState<string | null>(null);
@@ -37,6 +30,7 @@ export function GarmentNewPage() {
   );
 
   const back = () => {
+    draft.discard(); // the uploaded photo (and cutout) of an abandoned garment
     void navigate('/inventory');
   };
 
@@ -60,10 +54,7 @@ export function GarmentNewPage() {
   const save = async () => {
     const garmentId = await draft.save();
     if (!garmentId) return;
-    // Every garment ends up as a cutout (the photo stays if rembg is unavailable).
-    if (imageId && !draft.processedImageId) {
-      removeBackground.mutate({ garmentId, imageId });
-    }
+    // Its cutout, if still missing, is produced in the background (usePendingCutouts).
     void navigate(`/garment/${garmentId}`, { replace: true });
   };
 

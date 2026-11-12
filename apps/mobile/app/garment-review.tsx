@@ -1,5 +1,5 @@
 import { useGarmentDraft, useImageUrl } from '@woven/data';
-import { useImportQueue, usePendingUploads, useProcessQueue } from '@woven/store';
+import { useImportQueue, usePendingUploads } from '@woven/store';
 import { FlowHeader, FullScreenFlowTemplate, GarmentForm, Text } from '@woven/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
@@ -28,7 +28,6 @@ export default function GarmentReviewScreen() {
   const importCount = useImportQueue((state) => state.items.length);
   const dequeueImport = useImportQueue((state) => state.dequeue);
   const enqueuePending = usePendingUploads((state) => state.enqueue);
-  const enqueueProcess = useProcessQueue((state) => state.enqueue);
 
   const imageId = importItem?.imageId ?? params.imageId ?? null;
   const previewUri = importItem?.uri ?? params.uri ?? null;
@@ -41,12 +40,7 @@ export default function GarmentReviewScreen() {
     const newGarmentId = await draft.save();
     if (!newGarmentId) return;
 
-    // Every garment ends up as a cutout: if it wasn't already processed via
-    // "Sugerir con IA", queue its background removal (the drain handles it).
-    if (imageId && !draft.processedImageId) {
-      enqueueProcess({ id: `${Date.now()}-${Math.random()}`, garmentId: newGarmentId, imageId });
-    }
-
+    // Its cutout, if still missing, is produced in the background (usePendingCutouts).
     if (isOffline && params.uri) {
       enqueuePending({
         id: `${Date.now()}-${Math.random()}`,
@@ -72,7 +66,13 @@ export default function GarmentReviewScreen() {
   const header = (
     <FlowHeader
       title={importCount > 1 ? `Nueva prenda (quedan ${importCount})` : 'Nueva prenda'}
-      onBack={() => router.back()}
+      onBack={() => {
+        // Abandoned: drop this photo and the rest of the import, files included.
+        const rest = useImportQueue.getState().items.map((item) => item.imageId);
+        draft.discard(rest.filter((id) => id !== imageId));
+        useImportQueue.getState().clear();
+        router.back();
+      }}
     />
   );
 

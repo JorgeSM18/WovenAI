@@ -1,6 +1,7 @@
 import NetInfo from '@react-native-community/netinfo';
-import { setGarmentImage, uploadImage, useSupabaseClient } from '@woven/data';
-import { usePendingUploads, useProcessQueue } from '@woven/store';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKeys, setGarmentImage, uploadImage, useSupabaseClient } from '@woven/data';
+import { usePendingUploads } from '@woven/store';
 import { useEffect, useRef } from 'react';
 
 import { readImageBytes } from '../features/capture/readImageBytes';
@@ -13,6 +14,7 @@ import { useAuth } from './AuthProvider';
  */
 export function UploadQueueDrain() {
   const client = useSupabaseClient();
+  const queryClient = useQueryClient();
   const { session } = useAuth();
   const userId = session?.user.id ?? '';
   const draining = useRef(false);
@@ -35,12 +37,8 @@ export function UploadQueueDrain() {
               height: item.height,
             });
             await setGarmentImage(client, item.garmentId, uploaded.id);
-            // Now that the original exists, queue its background removal.
-            useProcessQueue.getState().enqueue({
-              id: `${Date.now()}-${Math.random()}`,
-              garmentId: item.garmentId,
-              imageId: uploaded.id,
-            });
+            // Now that the original exists, its cutout is pending (usePendingCutouts).
+            void queryClient.invalidateQueries({ queryKey: queryKeys.pendingCutouts(userId) });
             usePendingUploads.getState().remove(item.id);
           } catch {
             break; // still offline / failed — retry on the next reconnect
@@ -56,7 +54,7 @@ export function UploadQueueDrain() {
     });
     void drain();
     return () => unsubscribe();
-  }, [client, userId]);
+  }, [client, queryClient, userId]);
 
   return null;
 }
