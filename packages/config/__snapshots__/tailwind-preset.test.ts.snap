@@ -33,6 +33,7 @@ exports[`Woven design tokens (source of truth) > snapshots the full token regist
     "primary-container",
     "primary-fixed",
     "primary-fixed-dim",
+    "scrim",
     "secondary",
     "secondary-container",
     "secondary-fixed",

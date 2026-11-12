@@ -1,5 +1,5 @@
-import { generateUsername } from '@woven/core';
 import {
+  useEnsureUsername,
   useImageUrl,
   useGarmentCount,
   useProfile,
@@ -8,18 +8,16 @@ import {
 } from '@woven/data';
 import {
   AppHeader,
-  Avatar,
   Button,
-  Icon,
+  ProfileIdentity,
   SettingRow,
-  Skeleton,
   StatCard,
   TabScreenTemplate,
   Text,
 } from '@woven/ui';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { authService } from '../../src/auth/client';
@@ -36,14 +34,7 @@ export default function ProfileScreen() {
   const upload = useUploadImage();
   const avatar = useImageUrl(profile.data?.avatarAssetId ?? null);
 
-  // Give new accounts a random, changeable username when none is set yet (once).
-  const seededUsername = useRef(false);
-  useEffect(() => {
-    if (!seededUsername.current && profile.isSuccess && !profile.data.displayName) {
-      seededUsername.current = true;
-      update.mutate({ displayName: generateUsername() });
-    }
-  }, [profile.isSuccess, profile.data, update]);
+  useEnsureUsername(userId);
 
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
@@ -84,47 +75,22 @@ export default function ProfileScreen() {
     }
   };
 
-  const uploading = upload.isPending;
-
   return (
     <TabScreenTemplate header={<AppHeader />}>
       {/* Identity */}
-      <View className="items-center gap-sm pt-sm">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cambiar avatar"
-          onPress={() => {
+      <View className="items-center gap-sm">
+        <ProfileIdentity
+          avatarUri={avatar.data ?? null}
+          displayName={profile.isPending ? undefined : (profile.data?.displayName ?? null)}
+          isUploading={upload.isPending}
+          error={
+            avatarError ??
+            (profile.isError ? 'No pudimos cargar tu perfil. Desliza para reintentar.' : null)
+          }
+          onChangeAvatar={() => {
             void pickAvatar();
           }}
-          className={`h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-surface-container ${
-            uploading ? 'opacity-50' : ''
-          }`}
-        >
-          {avatar.data ? (
-            <Avatar uri={avatar.data} accessibilityLabel="Tu avatar" className="h-24 w-24" />
-          ) : (
-            <Icon name="account" size={44} className="text-outline" />
-          )}
-        </Pressable>
-        {avatarError ? (
-          <Text variant="body-md" className="text-error">
-            {avatarError}
-          </Text>
-        ) : null}
-
-        {profile.isPending ? (
-          <View className="items-center gap-xs">
-            <Skeleton className="h-lg w-40" />
-          </View>
-        ) : profile.isError ? (
-          <Text variant="body-md" className="text-error">
-            No pudimos cargar tu perfil. Desliza para reintentar.
-          </Text>
-        ) : (
-          <Text variant="headline-md" className="text-on-surface">
-            {profile.data.displayName ?? '—'}
-          </Text>
-        )}
+        />
 
         <Button
           label="Editar perfil"

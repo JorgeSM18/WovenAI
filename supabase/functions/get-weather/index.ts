@@ -8,33 +8,34 @@ const CACHE_TTL_MS = 3 * 60 * 60 * 1000;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
+  // supabase-js also sends apikey + x-client-info; browsers reject the call otherwise.
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 const bodySchema = z.object({ trip_id: z.string().uuid() });
 
-// WMO weather codes → short condition text.
+// WMO weather codes → short condition text (Spanish, shown as-is in the app).
 const CONDITIONS: Record<number, string> = {
-  0: 'Clear',
-  1: 'Mostly clear',
-  2: 'Partly cloudy',
-  3: 'Overcast',
-  45: 'Fog',
-  48: 'Fog',
-  51: 'Drizzle',
-  53: 'Drizzle',
-  55: 'Drizzle',
-  61: 'Rain',
-  63: 'Rain',
-  65: 'Heavy rain',
-  71: 'Snow',
-  73: 'Snow',
-  75: 'Heavy snow',
-  80: 'Showers',
-  81: 'Showers',
-  82: 'Heavy showers',
-  95: 'Thunderstorm',
+  0: 'Despejado',
+  1: 'Casi despejado',
+  2: 'Parcialmente nublado',
+  3: 'Nublado',
+  45: 'Niebla',
+  48: 'Niebla',
+  51: 'Llovizna',
+  53: 'Llovizna',
+  55: 'Llovizna',
+  61: 'Lluvia',
+  63: 'Lluvia',
+  65: 'Lluvia intensa',
+  71: 'Nieve',
+  73: 'Nieve',
+  75: 'Nevada intensa',
+  80: 'Chubascos',
+  81: 'Chubascos',
+  82: 'Chubascos fuertes',
+  95: 'Tormenta',
 };
 
 function json(payload: unknown, status: number): Response {

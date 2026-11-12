@@ -36,6 +36,7 @@
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "@woven/core": "workspace:*",
     "expo-image": "~57.0.2",
     "nativewind": "^4.2.6",
     "react-native": "0.86.2",

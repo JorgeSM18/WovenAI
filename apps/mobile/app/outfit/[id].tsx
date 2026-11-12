@@ -1,12 +1,7 @@
 import { useOutfit } from '@woven/data';
-import { FlowHeader, FullScreenFlowTemplate, Skeleton, Text } from '@woven/ui';
-import { Image } from 'expo-image';
+import { FlowHeader, FullScreenFlowTemplate, OutfitCanvas, Skeleton, Text } from '@woven/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-
-// Same item box as the Studio canvas so saved positions reproduce faithfully.
-const ITEM_W = 110;
-const ITEM_H = 150;
 
 export default function OutfitDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,35 +23,7 @@ export default function OutfitDetailScreen() {
             </Text>
           </View>
         ) : (
-          outfit.data.items.map((item) => (
-            <View
-              key={item.garmentId}
-              accessibilityLabel="Elemento del look"
-              style={{
-                position: 'absolute',
-                left: item.posX,
-                top: item.posY,
-                width: ITEM_W,
-                height: ITEM_H,
-                zIndex: item.zIndex,
-                transform: [{ scale: item.scale }, { rotate: `${item.rotation}rad` }],
-              }}
-            >
-              <View
-                className="overflow-hidden rounded-lg bg-surface-container"
-                style={{ width: '100%', height: '100%' }}
-              >
-                {item.thumbnailUrl ? (
-                  <Image
-                    source={{ uri: item.thumbnailUrl }}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                    style={{ width: '100%', height: '100%' }}
-                  />
-                ) : null}
-              </View>
-            </View>
-          ))
+          <OutfitCanvas items={outfit.data.items} className="flex-1" />
         )}
       </View>
     </FullScreenFlowTemplate>

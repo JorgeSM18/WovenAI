@@ -23,16 +23,16 @@ export async function signedThumbnailsByGarment(
     .in('id', garmentIds);
   if (error) throw error;
 
-  const imageIdByGarment = new Map<string, string>();
-  const imageIds: string[] = [];
+  // Prefer the background-removed image; fall back to the original when there
+  // is no cutout or its file can't be signed (missing object → broken reference).
+  const candidatesByGarment = new Map<string, string[]>();
   for (const garment of garments) {
-    // Prefer the background-removed image when it exists; fall back to the original.
-    const imageId = garment.processed_image_id ?? garment.original_image_id;
-    if (imageId) {
-      imageIdByGarment.set(garment.id, imageId);
-      imageIds.push(imageId);
-    }
+    const candidates = [garment.processed_image_id, garment.original_image_id].filter(
+      (id): id is string => id !== null,
+    );
+    if (candidates.length > 0) candidatesByGarment.set(garment.id, candidates);
   }
+  const imageIds = [...new Set([...candidatesByGarment.values()].flat())];
   if (imageIds.length === 0) return result;
 
   const { data: assets, error: assetError } = await client
@@ -49,10 +49,15 @@ export async function signedThumbnailsByGarment(
     if (entry.path && entry.signedUrl) urlByKey.set(entry.path, entry.signedUrl);
   }
 
-  for (const [garmentId, imageId] of imageIdByGarment) {
-    const key = pathByImage.get(imageId);
-    const url = key ? urlByKey.get(key) : undefined;
-    if (url) result.set(garmentId, url);
+  for (const [garmentId, candidates] of candidatesByGarment) {
+    for (const imageId of candidates) {
+      const key = pathByImage.get(imageId);
+      const url = key ? urlByKey.get(key) : undefined;
+      if (url) {
+        result.set(garmentId, url);
+        break;
+      }
+    }
   }
   return result;
 }

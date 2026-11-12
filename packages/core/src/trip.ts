@@ -24,10 +24,11 @@ function isValidDate(value: string): boolean {
 
 /** Validates a trip draft. Returns an error message, or null when valid. */
 export function validateTripDraft(draft: TripDraft): string | null {
-  if (draft.destination.trim().length === 0) return 'Add a destination.';
-  if (!isValidDate(draft.startDate)) return 'Start date must be YYYY-MM-DD.';
-  if (!isValidDate(draft.endDate)) return 'End date must be YYYY-MM-DD.';
-  if (draft.startDate > draft.endDate) return 'End date must be on or after the start date.';
+  if (draft.destination.trim().length === 0) return 'Añade un destino.';
+  if (!isValidDate(draft.startDate)) return 'La fecha de inicio no es válida.';
+  if (!isValidDate(draft.endDate)) return 'La fecha de fin no es válida.';
+  if (draft.startDate > draft.endDate)
+    return 'La fecha de fin debe ser igual o posterior a la de inicio.';
   return null;
 }
 
@@ -42,4 +43,52 @@ export function enumerateDates(startDate: string, endDate: string): string[] {
     current.setUTCDate(current.getUTCDate() + 1);
   }
   return dates;
+}
+
+export const TRIP_STATUS_LABELS: Record<TripStatus, string> = {
+  upcoming: 'Próximo',
+  active: 'En curso',
+  past: 'Pasado',
+};
+
+const MONTHS_ES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+/** "2024-10-12" → "12 oct" (no Intl dependency: Hermes-safe), with the year when asked. */
+export function formatTripDay(iso: string, withYear = false): string {
+  const [year, month, day] = iso.split('-');
+  const monthName = MONTHS_ES[Number(month) - 1] ?? '';
+  return `${Number(day)} ${monthName}${withYear ? ` ${year}` : ''}`;
+}
+
+/** "12 oct — 15 oct"; adds years when the trip isn't entirely in `currentYear`,
+ *  so trips in different years aren't indistinguishable. */
+export function formatTripRange(startDate: string, endDate: string, currentYear: number): string {
+  const year = String(currentYear);
+  const withYear = startDate.slice(0, 4) !== year || endDate.slice(0, 4) !== year;
+  return `${formatTripDay(startDate, withYear)} — ${formatTripDay(endDate, withYear)}`;
+}
+
+/** "18°C · Lluvia", or whichever part exists; null when there's no forecast. */
+export function formatForecast(
+  forecast: { temp_c: number | null; condition: string | null } | undefined,
+): string | null {
+  if (!forecast) return null;
+  const parts = [
+    forecast.temp_c != null ? `${Math.round(forecast.temp_c)}°C` : null,
+    forecast.condition,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }

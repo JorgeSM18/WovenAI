@@ -15,6 +15,8 @@ export function useCreateGarment(userId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.garments(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.garmentCount(userId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.forgottenGarments(userId) });
+      // The new garment still needs its cutout (see usePendingCutouts).
+      void queryClient.invalidateQueries({ queryKey: queryKeys.pendingCutouts(userId) });
     },
   });
 }

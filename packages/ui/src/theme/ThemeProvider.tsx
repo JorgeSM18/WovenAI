@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Appearance } from 'react-native';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -70,4 +78,17 @@ export function useTheme(): ThemeContextValue {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
   return context;
+}
+
+/** Applies the user's saved (remote) theme once, when it first loads — e.g. the
+ *  first login on a new device — without bouncing later local changes. */
+export function useApplyRemoteTheme(remote: ThemeMode | undefined) {
+  const { setMode } = useTheme();
+  const applied = useRef(false);
+  useEffect(() => {
+    if (remote && !applied.current) {
+      applied.current = true;
+      setMode(remote);
+    }
+  }, [remote, setMode]);
 }

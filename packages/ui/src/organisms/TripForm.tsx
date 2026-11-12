@@ -1,0 +1,59 @@
+import { validateTripDraft, type TripDraft } from '@woven/core';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { Button } from '../atoms/Button';
+import { DateField } from '../atoms/DateField';
+import { Input } from '../atoms/Input';
+import { Text } from '../atoms/Text';
+
+export type TripFormProps = {
+  isSaving: boolean;
+  /** Set by the app when saving failed. */
+  error?: string | null;
+  /** Called with a validated draft. */
+  onSubmit: (draft: TripDraft) => void;
+};
+
+/** New trip: destination and date range, validated before submitting. */
+export function TripForm({ isSaving, error, onSubmit }: TripFormProps) {
+  const [destination, setDestination] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const submit = () => {
+    const draft = { destination: destination.trim(), startDate, endDate };
+    const invalid = validateTripDraft(draft);
+    setProblem(invalid);
+    if (!invalid) onSubmit(draft);
+  };
+
+  const message = problem ?? error;
+
+  return (
+    <View className="gap-lg">
+      <Input
+        label="Destino"
+        placeholder="p. ej. Lisboa"
+        value={destination}
+        onChangeText={setDestination}
+      />
+      <DateField label="Fecha de inicio" value={startDate} onChange={setStartDate} />
+      <DateField
+        label="Fecha de fin"
+        value={endDate}
+        onChange={setEndDate}
+        minDate={startDate || undefined}
+      />
+
+      {message ? (
+        <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      ) : null}
+
+      <Button label={isSaving ? 'Creando…' : 'Crear viaje'} disabled={isSaving} onPress={submit} />
+    </View>
+  );
+}

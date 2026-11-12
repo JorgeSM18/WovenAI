@@ -60,15 +60,23 @@ export async function uploadImage(
   }
 
   const storagePath = `${bucket}/${path}`;
-  const id = await createImageAsset(client, {
-    userId: input.userId,
-    storagePath,
-    type: input.type,
-    width: input.width,
-    height: input.height,
-    mime: input.mime,
-    bytes: bytes.byteLength,
-  });
-
-  return { id, storagePath };
+  try {
+    const id = await createImageAsset(client, {
+      userId: input.userId,
+      storagePath,
+      type: input.type,
+      width: input.width,
+      height: input.height,
+      mime: input.mime,
+      bytes: bytes.byteLength,
+    });
+    return { id, storagePath };
+  } catch (err) {
+    // No row points at the file: remove it (best effort) rather than orphan it.
+    await client.storage
+      .from(bucket)
+      .remove([path])
+      .catch(() => undefined);
+    throw err;
+  }
 }

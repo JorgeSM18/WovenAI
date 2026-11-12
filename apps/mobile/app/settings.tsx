@@ -1,21 +1,16 @@
-import type { ThemePreference, UnitsPreference } from '@woven/core';
 import { useProfile, useUpdateProfile } from '@woven/data';
-import { Chip, FlowHeader, FullScreenFlowTemplate, SettingRow, Text, useTheme } from '@woven/ui';
+import {
+  FlowHeader,
+  FullScreenFlowTemplate,
+  PreferencesSettings,
+  SettingRow,
+  Text,
+  useTheme,
+} from '@woven/ui';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { useAuth } from '../src/providers/AuthProvider';
-
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'light', label: 'Claro' },
-  { value: 'dark', label: 'Oscuro' },
-  { value: 'system', label: 'Sistema' },
-];
-
-const UNITS_OPTIONS: { value: UnitsPreference; label: string }[] = [
-  { value: 'metric', label: 'Métrico' },
-  { value: 'imperial', label: 'Imperial' },
-];
 
 export default function SettingsScreen() {
   const { session } = useAuth();
@@ -28,42 +23,15 @@ export default function SettingsScreen() {
     <FullScreenFlowTemplate header={<FlowHeader title="Ajustes" onBack={() => router.back()} />}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="gap-lg p-md">
-          <View className="gap-sm">
-            <Text variant="label-caps" className="text-on-surface-variant">
-              Apariencia
-            </Text>
-            <View className="flex-row gap-sm">
-              {THEME_OPTIONS.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={option.label}
-                  className="flex-1"
-                  selected={(profile.data?.theme ?? mode) === option.value}
-                  onPress={() => {
-                    setMode(option.value);
-                    update.mutate({ theme: option.value });
-                  }}
-                />
-              ))}
-            </View>
-          </View>
-
-          <View className="gap-sm">
-            <Text variant="label-caps" className="text-on-surface-variant">
-              Unidades
-            </Text>
-            <View className="flex-row gap-sm">
-              {UNITS_OPTIONS.map((option) => (
-                <Chip
-                  key={option.value}
-                  label={option.label}
-                  className="flex-1"
-                  selected={profile.data?.units === option.value}
-                  onPress={() => update.mutate({ units: option.value })}
-                />
-              ))}
-            </View>
-          </View>
+          <PreferencesSettings
+            theme={profile.data?.theme ?? mode}
+            units={profile.data?.units}
+            onThemeChange={(theme) => {
+              setMode(theme);
+              update.mutate({ theme });
+            }}
+            onUnitsChange={(units) => update.mutate({ units })}
+          />
 
           <View>
             <Text variant="label-caps" className="text-on-surface-variant">

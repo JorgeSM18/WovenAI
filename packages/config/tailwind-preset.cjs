@@ -66,6 +66,8 @@ const COLOR_TOKENS = [
   // Plain neutral backdrop for garment cutouts: mid-tone so both white and black
   // garments stay visible, in light and dark mode.
   'garment-backdrop',
+  // Overlay behind modals: darkens the page in both themes (Material `scrim`).
+  'scrim',
 ];
 
 const colors = Object.fromEntries(COLOR_TOKENS.map((name) => [name, token(name)]));

@@ -1,0 +1,104 @@
+import { validateProfileEdit } from '@woven/core';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { Button } from '../atoms/Button';
+import { Input } from '../atoms/Input';
+import { Text } from '../atoms/Text';
+
+export type ProfileEditFormProps = {
+  /** Prefills the username once known. */
+  initialUsername: string | null | undefined;
+  /** Persist the changes; `password` is null when it shouldn't change. Throw on failure. */
+  onSave: (username: string, password: string | null) => Promise<void>;
+};
+
+/** Username + optional password change, validated before saving. */
+export function ProfileEditForm({ initialUsername, onSave }: ProfileEditFormProps) {
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (initialUsername) setUsername(initialUsername);
+  }, [initialUsername]);
+
+  const save = async () => {
+    const error = validateProfileEdit({ username, password, confirm });
+    if (error) {
+      setMessage({ text: error, isError: true });
+      return;
+    }
+    setMessage(null);
+    setBusy(true);
+    try {
+      await onSave(username.trim(), password.length > 0 ? password : null);
+      setPassword('');
+      setConfirm('');
+      setMessage({ text: 'Cambios guardados.', isError: false });
+    } catch {
+      setMessage({
+        text: 'No se pudieron guardar los cambios. Inténtalo de nuevo.',
+        isError: true,
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View className="gap-lg">
+      <Input
+        label="Nombre de usuario"
+        placeholder="tu-usuario"
+        value={username}
+        onChangeText={setUsername}
+        autoCapitalize="none"
+      />
+
+      <View className="gap-sm">
+        <Text variant="label-caps" className="text-on-surface-variant">
+          Cambiar contraseña
+        </Text>
+        <Input
+          label="Nueva contraseña"
+          placeholder="Déjalo vacío para no cambiarla"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+        />
+        <Input
+          label="Repetir contraseña"
+          placeholder="Repite la nueva contraseña"
+          value={confirm}
+          onChangeText={setConfirm}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+        />
+      </View>
+
+      {message ? (
+        <Text
+          variant="body-md"
+          className={message.isError ? 'text-error' : 'text-on-surface-variant'}
+          accessibilityLiveRegion="polite"
+        >
+          {message.text}
+        </Text>
+      ) : null}
+
+      <Button
+        label={busy ? 'Guardando…' : 'Guardar cambios'}
+        disabled={busy}
+        onPress={() => {
+          void save();
+        }}
+      />
+    </View>
+  );
+}

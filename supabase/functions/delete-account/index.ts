@@ -10,7 +10,8 @@ const BUCKET = 'images';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
+  // supabase-js also sends apikey + x-client-info; browsers reject the call otherwise.
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -21,16 +22,30 @@ function json(payload: unknown, status: number): Response {
   });
 }
 
-/** Best-effort removal of every object under `<userId>/…` in the images bucket. */
+const PAGE = 1000;
+
+/** Removes every object under `<userId>/<type>/…` in the images bucket; throws
+ *  if Storage fails. `list` is paginated (100 by default), so each folder is
+ *  emptied page by page — always from the start, since each pass deletes what it
+ *  listed. */
 async function purgeStorage(admin: ReturnType<typeof createClient>, userId: string): Promise<void> {
   const bucket = admin.storage.from(BUCKET);
-  const { data: folders } = await bucket.list(userId);
-  const paths: string[] = [];
+  const { data: folders, error } = await bucket.list(userId, { limit: PAGE });
+  if (error) throw error;
   for (const folder of folders ?? []) {
-    const { data: files } = await bucket.list(`${userId}/${folder.name}`);
-    for (const file of files ?? []) paths.push(`${userId}/${folder.name}/${file.name}`);
+    const prefix = `${userId}/${folder.name}`;
+    // ponytail: capped at 200 pages (200k files per folder) so a Storage that
+    // "deletes" without deleting can't spin forever.
+    for (let pass = 0; pass < 200; pass++) {
+      const { data: files, error: listError } = await bucket.list(prefix, { limit: PAGE });
+      if (listError) throw listError;
+      if (!files || files.length === 0) break;
+      const { error: removeError } = await bucket.remove(
+        files.map((file) => `${prefix}/${file.name}`),
+      );
+      if (removeError) throw removeError;
+    }
   }
-  if (paths.length > 0) await bucket.remove(paths);
 }
 
 Deno.serve(async (req) => {
@@ -56,12 +71,13 @@ Deno.serve(async (req) => {
 
   const admin = createClient(url, serviceKey);
 
-  // Files are inaccessible once the account is gone, so a purge failure is
-  // non-fatal — we still delete the account.
+  // Photos first: once the account is gone nothing could find (or delete) its
+  // files. If the purge fails, keep the account so the user can retry.
   try {
     await purgeStorage(admin, userId);
-  } catch (_) {
-    // ignore — proceed with account deletion
+  } catch (err) {
+    console.error('delete-account purge', err);
+    return json({ error: 'purge_failed' }, 500);
   }
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);

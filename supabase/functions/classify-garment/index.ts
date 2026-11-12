@@ -18,7 +18,8 @@ const PROMPT =
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, content-type',
+  // supabase-js also sends apikey + x-client-info; browsers reject the call otherwise.
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -77,6 +78,9 @@ Deno.serve(async (req) => {
       .from('image_asset')
       .select('storage_path, mime')
       .eq('id', body.image_asset_id)
+      // Privacy rule (ADR-016): only a cutout may reach the external AI, never
+      // the original photo — enforced here, not just by the client.
+      .eq('type', 'processed')
       .single();
     if (error || !asset) return json(EMPTY, 200);
 
