@@ -8,11 +8,30 @@
 - Ejecutado: `pnpm lint` ✅ · `pnpm typecheck` ✅ · `pnpm test` ✅ (80 tests en 6 paquetes: core 36, api 19, data 13, store 7, config 3, analytics 2). Lint y typecheck salieron de la caché de Turbo (mismo árbol).
 - **No ejecutado:** la app Expo (no hay dispositivo/emulador en este entorno), las Edge Functions (Deno) ni la BD local de Woven (los contenedores Docker activos son de otro proyecto, y arrancarla aplicaría migraciones, cosa que pediste no hacer). Por eso **ningún flujo se marca "Completa"**: lo que tiene el código entero sin fallos visibles aparece como **"No verificada (código completo)"**.
 
+> **Actualización 2026-12-22 (rama `feat/T-1300-beta-completa`). Estado vigente.** Probado en local con
+> Supabase, Edge Functions y el servicio de visión reales, y la web en navegador. **La app móvil compila,
+> pero no se ha ejecutado en ningún dispositivo.** Nada de esto está desplegado en el proyecto hosted.
+>
+> | Estado | IDs |
+> |---|---|
+> | Cerrado y probado en web | WARD-001, WARD-002, WARD-005, WARD-006, WARD-009, ACC-001, HOME-001, HOME-002, OUTFIT-001, OUTFIT-002, OUTFIT-003, TRIP-001, TRIP-002, TRIP-003, TRIP-005, PROF-001, ONB-001, AUTH-001, AUTH-002, STUDIO-001, STUDIO-002, CAP-004, CAP-005, CAP-007, IMG-001 |
+> | Cerrado en código, sin prueba propia en pantalla | CAP-001, CAP-002, CAP-003, WARD-004, WARD-007, TRIP-004, TRIP-006, PROF-002, OUTFIT-004, IMG-002, IMG-003, AUTH-004, REL-002 (permisos) |
+> | Cerrado (seguridad y calidad) | QA-001 (48 comprobaciones, ahora en CI), SEC-001, AI-001, AI-003, DOC-001 |
+> | Sin efecto | AI-002 y D3: ya no se usa Gemini ni ninguna IA externa |
+> | Parcial | A11Y-001 (axe sin fallos A/AA en la web, claro y oscuro; falta TalkBack/VoiceOver), OFF-001 (fotos y borradores persisten; no hay caché de consultas sin red), OPS-001 (servicio listo; alojamiento definitivo pendiente, D5), REL-001 (versión 0.1.0; falta el build) |
+> | Pendiente | LEGAL-001, AUTH-003, OPS-002, OPS-003, OPS-004, REL-003, QA-002, QA-003, QA-004, CAP-006 |
+> | Fuera (`PD`) | TRIP-007, DATA-001, NOTIF-001, SHARE-001, PREM-001, ANL-001, AGENDA-001, I18N-001 |
+>
+> **Orden para la beta privada:** OPS-002 (migración `0017`, funciones, `VISION_URL`) → OPS-001/D5 → REL-001 →
+> QA-002 en un Android real → OPS-003 y OPS-004. **Para la pública, además:** LEGAL-001, AUTH-003, REL-003 y
+> el plan de Open-Meteo si hay uso comercial (ADR-016).
+
 > **Actualización 2026-11-11 (rama `fix/T-0902-recorte-fondo`).** Cerrado en código y probado en local
 > (Supabase + rembg en Docker, `supabase/tests/remove-background.e2e.mjs` y la web en navegador):
 >
-> - **OPS-001 (parte de repo):** el servicio rembg existe en `services/rembg` (modelo `isnet-general-use`).
->   Sigue pendiente **desplegarlo** para el proyecto hosted (`D5`) y fijar `REMBG_URL`.
+> - **OPS-001 (provisional):** el servicio rembg existe en `services/rembg` (modelo `isnet-general-use`) y
+>   el proyecto hosted lo usa desde 2026-11-12, servido desde el portátil vía Tailscale Funnel. Depende de
+>   que el portátil esté encendido; el alojamiento definitivo sigue pendiente (`D5`).
 > - **Recorte roto aunque rembg respondiera:** `remove-background` guardaba con `service_role`, que no
 >   tiene GRANT sobre `image_asset` → `record_failed` + PNG huérfano. Ahora opera como el usuario (RLS),
 >   es idempotente (migración `0016`) y valida la salida del modelo.

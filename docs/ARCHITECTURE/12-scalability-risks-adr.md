@@ -167,7 +167,7 @@ en Edge Functions, **nunca en cliente**.
 
 - **Decisión (beta, ≈ €0):**
   - **Clima → Open-Meteo** (keyless, CC BY 4.0). _Ya implementado_ (`get-weather` + tabla `weather_snapshot`, caché 3 h, degradación a caché).
-  - **Eliminación de fondo → rembg** (MIT, **self-hosted**). La Edge invoca un servicio propio: Deno **no** ejecuta el modelo Python. _Implementado_ (`remove-background` + `services/rembg`): modelo **`isnet-general-use`** (Apache-2.0) en CPU, siempre pedido de forma explícita porque el modelo por defecto de rembg es `bria-rmbg` (RMBG-2.0, no comercial). Recorte idempotente en `<user>/processed/<id de la original>.png`. Despliegue hosted pendiente (`D5`); guía en `services/rembg/README.md`.
+  - **Eliminación de fondo → rembg** (MIT, **self-hosted**). La Edge invoca un servicio propio: Deno **no** ejecuta el modelo Python. _Implementado_ (`remove-background` + `services/rembg`): modelo **`isnet-general-use`** (Apache-2.0) en CPU, siempre pedido de forma explícita porque el modelo por defecto de rembg es `bria-rmbg` (RMBG-2.0, no comercial). Recorte idempotente en `<user>/processed/<id de la original>.png`. Beta: servido desde el portátil del desarrollador vía Tailscale Funnel con ruta secreta; alojamiento definitivo pendiente (`D5`, ver `services/rembg/README.md`).
   - **Clasificación de prenda → Gemini** (objetivo 2.5 Flash‑Lite; hoy `gemini-3.8-flash`; 2.0 se apagó el 2026-06-01), **sobre la imagen ya recortada**. _Implementado_ (`classify-garment`), requiere `GEMINI_KEY`.
   - **Recomendación de outfit → Gemini 2.5 Flash**, con **metadatos/embeddings, nunca fotos**. _Pendiente._
   - **Embeddings / búsqueda semántica → Nomic Embed Text/Vision v1.5** (Apache-2.0). _Pendiente._
@@ -187,6 +187,22 @@ en Edge Functions, **nunca en cliente**.
     con una migración **forward-only** nueva (nunca editar la vieja) + regenerar tipos.
   - Coste IA ≈ €0 en beta sujeto a cuotas; el coste real de operación es **alojar rembg**.
   - Refina ADR-007: proveedores intercambiables por ADR sin tocar la app.
+
+- **Actualización 2026-12-22 (sustituye a los proveedores de arriba; la regla de privacidad se mantiene y
+  se refuerza: ninguna foto ni metadato sale a una IA externa).** Se aprueba al fusionar la rama
+  `feat/T-1300-beta-completa`.
+  - **Recorte → BEN3** (MIT) sobre OpenVINO, en el servicio propio `services/rembg` (`VISION_URL`). Además
+    endereza y centra la prenda en un lienzo 3:4 sin repintar píxeles. Sustituye a `isnet-general-use`.
+  - **Clasificación, embeddings y búsqueda → Marqo FashionSigLIP** (Apache-2.0, 768 dims), en el mismo
+    servicio. Sustituye a Gemini y a Nomic. El color se calcula sin IA.
+  - **Looks, sugerencias y maleta → reglas locales** (`packages/core/src/stylist.ts`): deterministas,
+    instantáneas y sin coste. Desaparecen `recommend-outfit` y `plan-trip`, y con ellas `GEMINI_KEY`.
+  - **Clima → Open-Meteo**, sin cambios. Su API gratuita es **solo para uso no comercial** (menos de
+    10.000 llamadas al día) y exige atribución, visible en Ajustes. Si Woven cobra o lleva publicidad hace
+    falta su plan de pago o alojar su servidor (AGPLv3).
+  - **Descartados:** _virtual try-on_ (CatVTON, IDM-VTON y OOTDiffusion no son comerciales; FASHN VTON 1.5 sí,
+    pero viste a una persona) y _ghost mannequin_ (sin modelo abierto): inventan píxeles de la prenda.
+    Comparativa y medidas en `services/rembg/README.md`.
 
 ---
 

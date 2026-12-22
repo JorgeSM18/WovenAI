@@ -33,7 +33,7 @@ flowchart TD
 - Offline: si no hay red, la subida se **encola** (§12) y la prenda queda `processing` con thumbnail local.
 
 ### 10.4 Eliminación de fondo
-- Edge `remove-background` (BackgroundRemovalService, `PD-05`): produce PNG recortado → nuevo `image_asset` type `processed`.
+- Edge `remove-background` (BackgroundRemovalService, ADR-016): produce un WebP con transparencia, enderezado y centrado en 3:4, y su miniatura → nuevo `image_asset` type `processed`. La original se conserva y el usuario puede volver a ella.
 - **Fallback:** si confianza < umbral o error → se usa la original y se marca la prenda para reintento; **nunca bloquea** la creación.
 
 ### 10.5 Clasificación IA
@@ -61,16 +61,20 @@ flowchart TD
 
 Todos los servicios IA se orquestan **server-side** (Edge Functions), tras interfaces en `packages/core/ports`. Proveedor concreto = `PD-05`; aquí, el **contrato, los prompts, fallbacks, rate-limits, costes y caché**.
 
+> **Estado real (2026-12-22, ADR-016):** no se usa ningún LLM ni IA externa. Donde esta sección habla de
+> prompts, temperatura o `recommend-outfit`, manda la tabla siguiente. El límite por usuario es la RPC
+> `take_ai_quota`.
+
 ### 11.1 Servicios
 
 | Servicio | Interfaz (`core`) | Edge Function | Modelo |
 |---|---|---|---|
-| Clasificación de prenda | `AiService.classify` | `classify-garment` | visión-lenguaje (OpenAI, `PD-05`) |
-| Embeddings (imagen/atributos) | `AiService.embed` | `embed-garment` | embeddings multimodal |
-| Búsqueda semántica | `AiService.embedQuery` | `semantic-search` + RPC | embeddings + pgvector |
-| Recomendación de outfit (match, conflictos, sugerencias) | `AiService.recommendOutfit` | `recommend-outfit` | LLM razonador |
-| Insights (forgotten, whispers, colecciones IA) | `AiService.generateInsights` | `generate-insights` (batch/cron) | LLM |
-| Eliminación de fondo | `BackgroundRemovalService.remove` | `remove-background` | segmentación |
+| Clasificación de prenda | `AiService.classify` | `classify-garment` | FashionSigLIP, servicio propio (ADR-016) |
+| Embeddings (imagen/atributos) | `AiService.embed` | `embed-garment` | FashionSigLIP, 768 dims |
+| Búsqueda semántica | `AiService.embedQuery` | `search-garments` + RPC | FashionSigLIP + pgvector |
+| Recomendación de outfit (match, conflictos, sugerencias) | `packages/core/src/stylist.ts` | — (local) | reglas deterministas |
+| Insights (forgotten, whispers, colecciones IA) | `packages/core` | — (local) | reglas deterministas |
+| Eliminación de fondo | `BackgroundRemovalService.remove` | `remove-background` | BEN3 + OpenVINO, servicio propio |
 | Clima | `WeatherService.get` | `get-weather` | API de clima |
 
 ### 11.2 Clasificación

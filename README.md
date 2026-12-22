@@ -1,7 +1,7 @@
 # Woven — armario digital con IA
 
-Woven es una app móvil para digitalizar tu armario: fotografías tus prendas, la IA les quita el
-fondo y sugiere categoría, color y temporada, y a partir de ahí creas outfits, planificas viajes
+Woven es una app móvil y web para digitalizar tu armario: fotografías tus prendas, una IA propia les
+quita el fondo y reconoce qué son, y a partir de ahí creas outfits, planificas viajes
 con la previsión del tiempo y descubres las prendas que llevas tiempo sin usar.
 
 Proyecto personal full‑stack: producto, diseño, arquitectura, backend e IA, construido como un
@@ -17,16 +17,17 @@ monorepo TypeScript con **Expo / React Native** y **Supabase**.
 
 - **Captura de prendas** con cámara o importación múltiple desde la galería. Las imágenes se
   redimensionan, recomprimen y pierden los metadatos EXIF (geolocalización) antes de subirse.
-  Funciona **sin conexión**: la subida queda en cola y se completa al reconectar.
-- **Recorte automático del fondo** (rembg autoalojado) para que cada prenda se vea sobre un fondo
-  neutro uniforme.
-- **Clasificación con IA** (Gemini, salida estructurada validada con Zod): sugiere categoría,
-  color y temporada. Si la IA falla, el formulario manual sigue funcionando.
-- **Inventario** con búsqueda, vista editorial/compacta, favoritos y listas virtualizadas.
-- **Studio de outfits**: lienzo con arrastrar, escalar y rotar, y una **puntuación de combinación**
-  generada por IA con sugerencias.
+  Las fotos sin revisar y el recorte pendiente se retoman al volver la conexión.
+- **Foto de catálogo**: quita el fondo, endereza y centra cada prenda sobre un fondo uniforme, sin
+  repintar nada. La foto original se conserva y se puede volver a ella.
+- **Clasificación automática**: categoría, color, estampado, material, temporada y estilo, siempre
+  editables. Si falla, el formulario manual sigue funcionando.
+- **Inventario** con filtros, búsqueda por texto y por significado, prendas parecidas, colecciones,
+  favoritos y listas virtualizadas.
+- **Studio de outfits**: lienzo con arrastrar, escalar y rotar, **puntuación de combinación** y
+  sugerencias con tus prendas. **El look de hoy** según el tiempo de tu ciudad.
 - **Viajes**: planificación por días con la previsión meteorológica (Open‑Meteo) y asignación de
-  outfits a cada día.
+  outfits a cada día, a mano o con la maleta automática.
 - **Prendas olvidadas**: la home destaca lo que no te pones desde hace más de 60 días.
 - **Perfil**: avatar, preferencias de estilo, tema claro/oscuro y borrado de cuenta completo
   (datos + ficheros).
@@ -39,7 +40,7 @@ monorepo TypeScript con **Expo / React Native** y **Supabase**.
 | Estilos | NativeWind 4 + preset de Tailwind compartido (Design System propio)                      |
 | Estado  | TanStack Query (servidor) · Zustand (UI efímera)                                         |
 | Backend | Supabase: Postgres + Row Level Security, Storage privado, Edge Functions (Deno)          |
-| IA      | Gemini (clasificación y outfits) · rembg (recorte) · Nomic Embed + pgvector (embeddings) |
+| IA      | Servicio propio en CPU: BEN3 (recorte) · FashionSigLIP + pgvector (atributos y búsqueda) |
 | Calidad | TypeScript estricto, Zod en las fronteras, Vitest, pgTAP, Storybook, ESLint, Prettier    |
 | Tooling | pnpm workspaces + Turborepo, GitHub Actions                                              |
 
@@ -48,7 +49,7 @@ monorepo TypeScript con **Expo / React Native** y **Supabase**.
 ```
 apps/
   mobile/      App Expo (pantallas, navegación, integración nativa)
-  web/         SPA Vite (esqueleto, pendiente)
+  web/         SPA Vite con las mismas funciones
 packages/
   core/        Dominio puro: tipos y reglas, sin React ni Supabase
   api/         Cliente Supabase, tipos generados de la BD y llamadas a Edge Functions
@@ -60,6 +61,8 @@ supabase/
   migrations/  Esquema, RLS, RPCs y storage (migraciones forward‑only)
   functions/   Edge Functions: IA, subida firmada, clima, borrado de cuenta
   tests/       Tests pgTAP de aislamiento entre usuarios
+services/
+  rembg/       Servicio de visión (recorte, atributos y embeddings)
 ```
 
 Decisiones clave (documentadas como ADR en [`docs/ARCHITECTURE`](docs/ARCHITECTURE)):
@@ -69,10 +72,11 @@ Decisiones clave (documentadas como ADR en [`docs/ARCHITECTURE`](docs/ARCHITECTU
 - **Seguridad por defecto**: RLS en todas las tablas, bucket privado con URLs firmadas y
   aislamiento por carpeta de usuario. Todo lo que usa secretos o terceros vive en Edge Functions,
   nunca en el cliente.
-- **Privacidad en la IA**: la foto original solo llega al servicio de recorte autoalojado; al
-  proveedor externo solo se envía la prenda ya recortada.
-- **IA intercambiable y tolerante a fallos**: proveedores detrás de una interfaz, prompts
-  versionados, salidas validadas y _fallbacks_ para que un fallo de la IA nunca bloquee al usuario.
+- **Privacidad en la IA**: las fotos solo llegan al servicio de visión propio; ningún proveedor
+  externo de IA recibe nada.
+- **IA intercambiable y tolerante a fallos**: detrás de una interfaz, con salidas validadas y
+  _fallbacks_ para que un fallo nunca bloquee al usuario. Lo que se resuelve con reglas (looks,
+  maleta) no usa modelos.
 - **Design System con tokens** (color, espaciado, tipografía) como única fuente de verdad, con modo
   oscuro por tokens y un test que bloquea cambios no intencionados.
 
@@ -88,11 +92,13 @@ pnpm install
 pnpm db:start                                  # Supabase local (Postgres, Auth, Storage)
 cp apps/mobile/.env.example apps/mobile/.env   # rellenar URL y clave publishable
 pnpm --filter mobile start                     # Expo
+pnpm --filter web dev                          # web (copiar antes apps/web/.env.example a .env)
 ```
 
-Las Edge Functions de IA necesitan sus propios secretos (ver
-[`supabase/functions/.env.example`](supabase/functions/.env.example)). Sin ellos la app funciona
-igual, con los campos rellenados a mano.
+El recorte y la clasificación necesitan el [servicio de visión](services/rembg/README.md) y su
+dirección en `VISION_URL` (ver
+[`supabase/functions/.env.example`](supabase/functions/.env.example)). Sin él la app funciona
+igual, con la foto original y los campos rellenados a mano.
 
 Comandos habituales:
 
@@ -104,9 +110,9 @@ pnpm gen:types                             # regenerar tipos de la BD
 
 ## Estado
 
-MVP funcional en móvil (Android). La app web está en esqueleto y la búsqueda semántica tiene el
-backend listo (embeddings + pgvector) pero aún no tiene interfaz. El soporte multidioma está
-pendiente de definir: la interfaz actual está en español.
+Candidata a beta: la web está probada de extremo a extremo en local; falta probar esta versión en un
+móvil y desplegarla. Lo pendiente está en
+[`docs/DELIVERY/07-auditoria-beta.md`](docs/DELIVERY/07-auditoria-beta.md). La interfaz está en español.
 
 ## Autor
 
