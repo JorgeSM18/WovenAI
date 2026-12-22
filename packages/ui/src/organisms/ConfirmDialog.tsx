@@ -12,6 +12,8 @@ export type ConfirmDialogProps = {
   /** Styles the confirm action as destructive (e.g. delete). */
   destructive?: boolean;
   isBusy?: boolean;
+  /** Set when the action failed. */
+  error?: string | null;
   onConfirm: () => void;
   /** Also called on backdrop tap and Escape / back button. */
   onCancel: () => void;
@@ -27,6 +29,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   destructive = false,
   isBusy = false,
+  error,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -49,6 +52,11 @@ export function ConfirmDialog({
           <Text variant="body-md" className="text-on-surface-variant">
             {message}
           </Text>
+          {error ? (
+            <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null}
           <View className="flex-row gap-sm pt-sm">
             <Button label={cancelLabel} variant="secondary" className="flex-1" onPress={onCancel} />
             <Button

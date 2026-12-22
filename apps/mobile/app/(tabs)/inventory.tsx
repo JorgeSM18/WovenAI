@@ -1,103 +1,130 @@
-import { categoryLabel, matchesWardrobeQuery } from '@woven/core';
-import { useGarments } from '@woven/data';
+import { wardrobeColumns, wardrobeRows } from '@woven/core';
+import { useWardrobeView } from '@woven/data';
 import {
   AppHeader,
   EmptyStateTemplate,
   ErrorState,
   Fab,
-  GarmentCard,
   Icon,
+  InsightBanner,
   ListSkeleton,
-  SearchBar,
+  NoMatches,
   Text,
-  ViewModeToggle,
+  WardrobeControls,
+  WardrobeRow,
 } from '@woven/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { ProfileHeaderButton } from '../../src/components/ProfileHeaderButton';
-import { useAuth } from '../../src/providers/AuthProvider';
+import { useUserId } from '../../src/providers/useUserId';
 
-const VIEW_MODES = [
-  { value: 'editorial', label: 'Editorial' },
-  { value: 'compacto', label: 'Compacto' },
-];
+const PAGE_PADDING = 16;
+const openGarment = (id: string) => router.push(`/garment/${id}`);
+const Separator = () => <View className="h-sm" />;
 
+/** Wardrobe (Armario): search, collections, filters and three densities. */
 export default function InventoryScreen() {
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
-  const garments = useGarments(userId);
+  const view = useWardrobeView(useUserId());
+  const { garments, matches, related, density, collections, collection } = view;
   const items = garments.data ?? [];
 
-  const [query, setQuery] = useState('');
-  const [mode, setMode] = useState('editorial');
-  const filtered = items.filter((item) => matchesWardrobeQuery(item, query));
-
-  const isEmpty = garments.isSuccess && items.length === 0;
   const { width } = useWindowDimensions();
-  // Editorial keeps single big cards; compact adapts its column count to width
-  // so tablets don't stretch two cards across the screen.
-  const columns = mode === 'compacto' ? Math.max(2, Math.floor(width / 200)) : 1;
+  const columns = wardrobeColumns(width - PAGE_PADDING * 2, density);
+  const rows = useMemo(
+    () => wardrobeRows(matches, related, density, columns),
+    [matches, related, density, columns],
+  );
+  const proposal = collections.suggested[0];
+  const isEmpty = garments.isSuccess && items.length === 0;
+
+  const header = (
+    <View className="gap-md pb-sm">
+      <View className="gap-base">
+        <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
+          Tu inventario
+        </Text>
+        {garments.isSuccess ? (
+          <Text variant="body-md" className="text-on-surface-variant">
+            {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
+          </Text>
+        ) : null}
+      </View>
+      <WardrobeControls
+        query={view.query}
+        onQueryChange={view.setQuery}
+        isSearching={view.isSearching}
+        density={density}
+        onDensityChange={view.setDensity}
+        collections={collections.collections}
+        collectionId={collection?.id ?? null}
+        onSelectCollection={view.setCollectionId}
+        onNewCollection={() => router.push('/collection-form')}
+        onEditCollection={(id) => router.push({ pathname: '/collection-form', params: { id } })}
+        filter={view.filter}
+        onFilterChange={view.setFilter}
+        categoryNames={[...new Set(items.map((item) => item.categoryName))]}
+        colorNames={[...new Set(items.map((item) => item.colorName))]}
+      />
+      {proposal && !collection && !view.query ? (
+        <InsightBanner
+          text={`Tienes ${proposal.garmentIds.length} prendas para una colección «${proposal.name}».`}
+          actionLabel="Crear colección"
+          isBusy={collections.isSaving}
+          onAction={() =>
+            collections.save(null, { ...proposal, isSuggested: true }, view.setCollectionId)
+          }
+        />
+      ) : null}
+      {collections.error ? (
+        <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+          {collections.error}
+        </Text>
+      ) : null}
+    </View>
+  );
 
   return (
     <View className="flex-1 bg-background">
       <AppHeader trailing={<ProfileHeaderButton />} />
 
-      <View className="gap-md px-md pt-md">
-        <View className="gap-base">
-          <Text variant="headline-lg-mobile" className="text-on-surface">
-            Tu inventario
-          </Text>
-          {garments.isSuccess ? (
-            <Text variant="body-md" className="text-on-surface-variant">
-              {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
-            </Text>
-          ) : null}
-        </View>
-        {items.length > 0 ? (
-          <>
-            <SearchBar placeholder="Busca en tu armario…" value={query} onChangeText={setQuery} />
-            <ViewModeToggle options={VIEW_MODES} value={mode} onChange={setMode} />
-          </>
-        ) : null}
-      </View>
-
-      {garments.isPending ? (
-        <ListSkeleton variant="garments" />
-      ) : garments.isError ? (
+      {garments.isError ? (
         <ErrorState title="No pudimos cargar tu armario" onRetry={() => void garments.refetch()} />
       ) : isEmpty ? (
         <EmptyStateTemplate
           title="Tu armario está vacío"
           description="Pulsa el botón + para añadir tu primera prenda."
         />
-      ) : filtered.length === 0 ? (
-        <View className="p-md">
-          <Text variant="body-md" className="text-on-surface-variant">
-            Ninguna prenda coincide con «{query.trim()}».
-          </Text>
-        </View>
       ) : (
         <FlashList
-          key={`${mode}-${columns}`}
-          data={filtered}
-          numColumns={columns}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 8 }}
+          data={rows}
+          extraData={`${density}-${columns}`}
+          keyExtractor={(row) => row.key}
+          // Room at the end so the add button never covers the last row.
+          contentContainerStyle={{ padding: PAGE_PADDING, paddingBottom: 112 }}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={header}
+          ItemSeparatorComponent={Separator}
+          ListEmptyComponent={
+            garments.isPending || view.isSearching ? (
+              <ListSkeleton variant="garments" />
+            ) : (
+              <NoMatches
+                text={
+                  collection && collection.garmentIds.length === 0
+                    ? 'Esta colección está vacía. Edítala para añadir prendas.'
+                    : 'Ninguna prenda coincide con lo que buscas.'
+                }
+                onClear={view.clear}
+              />
+            )
+          }
           refreshing={garments.isRefetching}
           onRefresh={() => void garments.refetch()}
           renderItem={({ item }) => (
-            <View className="p-xs" style={{ flex: 1 / columns }}>
-              <GarmentCard
-                name={item.name}
-                category={item.categoryName && categoryLabel(item.categoryName)}
-                imageUri={item.thumbnailUrl}
-                isFavorite={item.isFavorite}
-                onPress={() => router.push(`/garment/${item.id}`)}
-              />
-            </View>
+            <WardrobeRow row={item} columns={columns} density={density} onOpen={openGarment} />
           )}
         />
       )}

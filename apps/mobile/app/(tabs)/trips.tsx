@@ -16,11 +16,10 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ProfileHeaderButton } from '../../src/components/ProfileHeaderButton';
-import { useAuth } from '../../src/providers/AuthProvider';
+import { useUserId } from '../../src/providers/useUserId';
 
 export default function TripsScreen() {
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
+  const userId = useUserId();
   const trips = useTrips(userId);
   const items = trips.data ?? [];
   const isEmpty = trips.isSuccess && items.length === 0;
@@ -48,7 +47,7 @@ export default function TripsScreen() {
         <EmptyStateTemplate
           title="Aún no tienes viajes"
           description="Planifica tu primer viaje y prepara el equipaje según el clima del destino."
-          action={<Button label="Planificar viaje" onPress={() => router.push('/trip-new')} />}
+          action={<Button label="Planificar viaje" onPress={() => router.push('/trip-form')} />}
         />
       ) : (
         <FlashList
@@ -74,7 +73,7 @@ export default function TripsScreen() {
         <Fab
           icon={<Icon name="plus" size={24} className="text-on-primary" />}
           accessibilityLabel="Planificar viaje"
-          onPress={() => router.push('/trip-new')}
+          onPress={() => router.push('/trip-form')}
         />
       </View>
     </View>

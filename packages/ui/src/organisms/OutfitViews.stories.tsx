@@ -1,20 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { View } from 'react-native';
 
-import { OutfitCard } from '../molecules/OutfitCard';
+import { OutfitCard } from './OutfitCard';
 import { OutfitCanvas } from './OutfitCanvas';
 
 function OutfitViews() {
   return (
     <View className="gap-lg p-md">
       <View className="w-48">
-        <OutfitCard name="Cena de viernes" previewUrls={[]} onPress={() => {}} />
+        <OutfitCard name="Cena de viernes" items={[]} score={82} onPress={() => {}} />
       </View>
       <OutfitCanvas
         className="w-full max-w-sm bg-surface-container-lowest"
         items={[
           {
             garmentId: 'a',
+            name: 'Camisa',
             thumbnailUrl: null,
             posX: 20,
             posY: 20,
@@ -24,6 +25,7 @@ function OutfitViews() {
           },
           {
             garmentId: 'b',
+            name: 'Pantalón',
             thumbnailUrl: null,
             posX: 150,
             posY: 80,

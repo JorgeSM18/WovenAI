@@ -1,14 +1,13 @@
 import { useProfile, useUpdateProfile } from '@woven/data';
-import { FlowHeader, FullScreenFlowTemplate, ProfileEditForm } from '@woven/ui';
+import { ErrorState, FlowHeader, FullScreenFlowTemplate, ProfileEditForm } from '@woven/ui';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
 import { authService } from '../src/auth/client';
-import { useAuth } from '../src/providers/AuthProvider';
+import { useUserId } from '../src/providers/useUserId';
 
 export default function EditProfileScreen() {
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
+  const userId = useUserId();
   const profile = useProfile(userId);
   const update = useUpdateProfile(userId);
 
@@ -18,16 +17,22 @@ export default function EditProfileScreen() {
     >
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
         <View className="p-md">
-          <ProfileEditForm
-            initialUsername={profile.data?.displayName}
-            onSave={async (username, password) => {
-              if (username !== profile.data?.displayName) {
-                await update.mutateAsync({ displayName: username });
-              }
-              if (password) await authService.updatePassword(password);
-              router.back();
-            }}
-          />
+          {profile.isError ? (
+            <ErrorState
+              title="No pudimos cargar tu perfil"
+              onRetry={() => void profile.refetch()}
+            />
+          ) : profile.data ? (
+            <ProfileEditForm
+              initialUsername={profile.data.displayName}
+              initialCity={profile.data.homeCity}
+              onSave={async ({ username, homeCity, password }) => {
+                await update.mutateAsync({ displayName: username, homeCity });
+                if (password) await authService.updatePassword(password);
+                router.back();
+              }}
+            />
+          ) : null}
         </View>
       </ScrollView>
     </FullScreenFlowTemplate>

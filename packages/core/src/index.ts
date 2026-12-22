@@ -17,6 +17,9 @@ export {
   formatTripDay,
   formatTripRange,
   formatForecast,
+  formatTemperature,
+  tripStatus,
+  MAX_TRIP_DAYS,
 } from './trip';
 export type { Trip, TripStatus, TripDraft } from './trip';
 export { aiServiceStub, backgroundRemovalServiceStub } from './ports';
@@ -36,10 +39,58 @@ export {
   colorLabel,
   matchesWardrobeQuery,
   formatLastWorn,
+  garmentAttributes,
+  filterWardrobe,
+  NO_FILTER,
+  WARDROBE_SORTS,
+  type WardrobeFilter,
+  type WardrobeSort,
 } from './garmentLabels';
 export { greeting } from './greeting';
-export { validateProfileEdit, MIN_PASSWORD_LENGTH } from './profileEdit';
+export { validateNewPassword, validateProfileEdit, MIN_PASSWORD_LENGTH } from './profileEdit';
+export { authErrorMessage } from './authError';
+export { wardrobeColumns, wardrobeRows, type WardrobeRow } from './wardrobeRows';
 export { fitWithin, MAX_IMAGE_EDGE } from './imageSize';
-export { monthGrid, shiftMonth, toIsoDate, MONTH_NAMES_ES, WEEKDAYS_ES } from './calendar';
-export { matchLabel, autoLayoutOutfit } from './outfit';
-export { sanitizeTripPlan, type TripPlan, type TripPlanDay } from './tripPlan';
+export {
+  localIsoDate,
+  monthGrid,
+  shiftMonth,
+  toIsoDate,
+  MONTH_NAMES_ES,
+  WEEKDAYS_ES,
+} from './calendar';
+export {
+  autoLayoutOutfit,
+  LOOK_CANVAS,
+  LOOK_ITEM,
+  matchLabel,
+  placeInLook,
+  type LookPlacement,
+} from './outfit';
+export {
+  PATTERNS,
+  STYLES,
+  describeItem,
+  fabricLabel,
+  patternLabel,
+  styleLabel,
+  toPattern,
+  type Fabric,
+  type GarmentTraits,
+  type Pattern,
+  type StyleTag,
+} from './attributes';
+export {
+  reviewOutfit,
+  suggestOutfit,
+  planTripOutfits,
+  missingForWeather,
+  packingInsight,
+  wardrobeWhispers,
+  suggestCollections,
+  type DayWeather,
+  type TripPlan,
+  type TripPlanDay,
+  type OutfitReview,
+  type StylistSuggestion,
+} from './stylist';

@@ -6,18 +6,21 @@ import { edgeError } from './edgeError';
 const FN = 'classify-garment';
 
 export const classificationSchema = z.object({
+  /** Concrete kind of garment ("shirt"), to propose a name. */
+  item: z.string().nullable(),
   categoryName: z.string().nullable(),
   colorName: z.string().nullable(),
+  pattern: z.string().nullable(),
+  material: z.string().nullable(),
   season: z.string().nullable(),
-  style: z.array(z.string()),
-  confidence: z.number(),
+  style: z.string().nullable(),
 });
 
 export type ClassificationResult = z.infer<typeof classificationSchema>;
 
-/** Suggests garment attributes from its photo via the `classify-garment` Edge
- *  Function (Gemini). Returns an empty/zero-confidence result on AI failure —
- *  never throws for that, so the manual form always works. */
+/** Suggests garment attributes from its image via the `classify-garment` Edge
+ *  Function (our own vision service). Attributes it isn't sure about are null; a
+ *  photo with its background gets no color. */
 export async function classifyGarment(
   client: WovenClient,
   imageAssetId: string,

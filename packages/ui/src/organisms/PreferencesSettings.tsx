@@ -1,5 +1,5 @@
 import type { ThemePreference, UnitsPreference } from '@woven/core';
-import { View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { Chip } from '../atoms/Chip';
 import { Text } from '../atoms/Text';
@@ -11,8 +11,8 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 ];
 
 const UNITS_OPTIONS: { value: UnitsPreference; label: string }[] = [
-  { value: 'metric', label: 'Métrico' },
-  { value: 'imperial', label: 'Imperial' },
+  { value: 'metric', label: 'Celsius (°C)' },
+  { value: 'imperial', label: 'Fahrenheit (°F)' },
 ];
 
 export type PreferencesSettingsProps = {
@@ -22,7 +22,7 @@ export type PreferencesSettingsProps = {
   onUnitsChange: (units: UnitsPreference) => void;
 };
 
-/** Appearance (light/dark/system) and units choices. */
+/** Appearance (light/dark/system) and temperature units. */
 export function PreferencesSettings({
   theme,
   units,
@@ -50,7 +50,7 @@ export function PreferencesSettings({
 
       <View className="gap-sm">
         <Text variant="label-caps" className="text-on-surface-variant">
-          Unidades
+          Temperatura
         </Text>
         <View className="flex-row gap-sm">
           {UNITS_OPTIONS.map((option) => (
@@ -63,6 +63,16 @@ export function PreferencesSettings({
             />
           ))}
         </View>
+        {/* Attribution required by the data's licence (CC BY 4.0). */}
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL('https://open-meteo.com/')}
+          className="min-h-touch-target-min justify-center self-start"
+        >
+          <Text variant="label-sm" className="text-on-surface-variant underline">
+            Datos del tiempo: Open-Meteo.com (CC BY 4.0)
+          </Text>
+        </Pressable>
       </View>
     </View>
   );

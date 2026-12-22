@@ -1,7 +1,10 @@
-import { useAuth, useOutfits } from '@woven/data';
+import { useOutfits } from '@woven/data';
+import { useStudioDraft } from '@woven/store';
 import { Button, EmptyStateTemplate, ErrorState, ListSkeleton, OutfitCard, Text } from '@woven/ui';
 import { useNavigate } from 'react-router';
 import { FlatList, useWindowDimensions, View } from 'react-native';
+
+import { useUserId } from '../features/useUserId';
 
 // Must match AppLayout's centered column (max-w-5xl) and page padding (p-md).
 const MAX_CONTENT_WIDTH = 1024;
@@ -9,12 +12,13 @@ const PAGE_PADDING = 32;
 
 /** Web Looks: the user's saved outfits as a mosaic grid, and the entry to the Studio. */
 export function OutfitsPage() {
-  const { session } = useAuth();
   const navigate = useNavigate();
+  const startNew = useStudioDraft((state) => state.startNew);
   const openStudio = () => {
+    startNew();
     void navigate('/studio');
   };
-  const outfits = useOutfits(session?.user.id ?? '');
+  const outfits = useOutfits(useUserId());
   const items = outfits.data ?? [];
 
   const { width } = useWindowDimensions();
@@ -76,7 +80,8 @@ export function OutfitsPage() {
         <View style={{ flex: 1 / columns }}>
           <OutfitCard
             name={item.name}
-            previewUrls={item.previewUrls}
+            items={item.items}
+            score={item.matchScore}
             onPress={() => {
               void navigate(`/outfit/${item.id}`);
             }}

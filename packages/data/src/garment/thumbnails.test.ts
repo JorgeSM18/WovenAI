@@ -2,22 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import type { WovenClient } from '@woven/api';
 
-import { signedThumbnailsByGarment } from './thumbnails';
+import { signedThumbnailsByGarment, type GarmentImages } from './thumbnails';
 
-type GarmentRow = {
-  id: string;
-  original_image_id: string | null;
-  processed_image_id: string | null;
-};
-
-/** Fake client: `garments` and `assets` rows, and the storage keys that exist. */
-function makeClient(garments: GarmentRow[], assets: Record<string, string>, existing: string[]) {
-  const rows = (table: string) =>
-    table === 'garment'
-      ? garments
-      : Object.entries(assets).map(([id, storage_path]) => ({ id, storage_path }));
-  const from = (table: string) => ({
-    select: () => ({ in: () => Promise.resolve({ data: rows(table), error: null }) }),
+/** Fake client: garment rows and the storage keys that exist. */
+function makeClient(garments: ({ id: string } & GarmentImages)[], existing: string[]) {
+  const from = () => ({
+    select: () => ({
+      in: (_column: string, ids: string[]) => ({
+        overrideTypes: () =>
+          Promise.resolve({ data: garments.filter((g) => ids.includes(g.id)), error: null }),
+      }),
+    }),
   });
   const createSignedUrls = (keys: string[]) =>
     Promise.resolve({
@@ -31,45 +26,48 @@ function makeClient(garments: GarmentRow[], assets: Record<string, string>, exis
   return { from, storage: { from: () => ({ createSignedUrls }) } } as unknown as WovenClient;
 }
 
-const assets = { orig: 'images/u1/original/a.jpg', cut: 'images/u1/processed/orig.png' };
+const original = { storage_path: 'images/u1/original/a.jpg', thumb_path: null };
+const processed = {
+  storage_path: 'images/u1/processed/a.webp',
+  thumb_path: 'images/u1/processed/a.thumb.webp',
+};
+const all = ['u1/original/a.jpg', 'u1/processed/a.webp', 'u1/processed/a.thumb.webp'];
+const urlOf = async (images: GarmentImages, existing = all) =>
+  (await signedThumbnailsByGarment(makeClient([{ id: 'g1', ...images }], existing), ['g1'])).get(
+    'g1',
+  );
 
 describe('signedThumbnailsByGarment', () => {
-  it('prefers the cutout over the original photo', async () => {
-    const client = makeClient(
-      [{ id: 'g1', original_image_id: 'orig', processed_image_id: 'cut' }],
-      assets,
-      ['u1/original/a.jpg', 'u1/processed/orig.png'],
+  it('uses the small version of the cutout', async () => {
+    expect(await urlOf({ show_original: false, original, processed })).toBe(
+      'https://signed/u1/processed/a.thumb.webp',
     );
-    const urls = await signedThumbnailsByGarment(client, ['g1']);
-    expect(urls.get('g1')).toBe('https://signed/u1/processed/orig.png');
   });
 
-  it('uses the original while the garment has no cutout', async () => {
-    const client = makeClient(
-      [{ id: 'g1', original_image_id: 'orig', processed_image_id: null }],
-      assets,
-      ['u1/original/a.jpg'],
-    );
-    const urls = await signedThumbnailsByGarment(client, ['g1']);
-    expect(urls.get('g1')).toBe('https://signed/u1/original/a.jpg');
+  it('uses the photo when the user prefers it or there is no cutout', async () => {
+    const photo = 'https://signed/u1/original/a.jpg';
+    expect(await urlOf({ show_original: true, original, processed })).toBe(photo);
+    expect(await urlOf({ show_original: false, original, processed: null })).toBe(photo);
   });
 
-  it('falls back to the original when the cutout file is missing', async () => {
-    const client = makeClient(
-      [{ id: 'g1', original_image_id: 'orig', processed_image_id: 'cut' }],
-      assets,
-      ['u1/original/a.jpg'],
-    );
-    const urls = await signedThumbnailsByGarment(client, ['g1']);
-    expect(urls.get('g1')).toBe('https://signed/u1/original/a.jpg');
+  it('falls back to whichever file exists', async () => {
+    const images = { show_original: false, original, processed };
+    expect(await urlOf(images, ['u1/processed/a.webp'])).toBe('https://signed/u1/processed/a.webp');
+    expect(await urlOf(images, ['u1/original/a.jpg'])).toBe('https://signed/u1/original/a.jpg');
+    expect(await urlOf(images, [])).toBeUndefined();
   });
 
-  it('returns no entry for a garment without images', async () => {
-    const client = makeClient(
-      [{ id: 'g1', original_image_id: null, processed_image_id: null }],
-      assets,
-      [],
+  it('handles more garments than fit in one request', async () => {
+    const garments = Array.from({ length: 450 }, (_, i) => ({
+      id: `g${i}`,
+      show_original: false,
+      original,
+      processed,
+    }));
+    const urls = await signedThumbnailsByGarment(
+      makeClient(garments, all),
+      garments.map((g) => g.id),
     );
-    expect((await signedThumbnailsByGarment(client, ['g1'])).size).toBe(0);
+    expect(urls.size).toBe(450);
   });
 });

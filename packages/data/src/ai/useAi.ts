@@ -1,12 +1,6 @@
-import {
-  classifyGarment,
-  embedGarment,
-  getWeather,
-  recommendOutfit,
-  removeBackground,
-  searchGarments,
-} from '@woven/api';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { getWeather, searchGarments, type WeatherSnapshot } from '@woven/api';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 
 import { queryKeys } from '../queryKeys';
 import { useSupabaseClient } from '../supabaseContext';
@@ -18,49 +12,48 @@ export function useTripWeather(tripId: string) {
   const client = useSupabaseClient();
   return useQuery({
     queryKey: queryKeys.tripWeather(tripId),
-    queryFn: () => getWeather(client, tripId),
+    queryFn: () => getWeather(client, { tripId }),
     enabled: tripId.length > 0,
     staleTime: HOUR,
   });
 }
 
-/** On-demand AI attribute suggestion for a garment photo (Gemini via Edge). */
-export function useClassifyGarment() {
+/** Today's weather in the user's city; null while unknown or without a city. */
+export function useTodayWeather(city: string | null): WeatherSnapshot | null {
   const client = useSupabaseClient();
-  return useMutation({
-    mutationFn: (imageAssetId: string) => classifyGarment(client, imageAssetId),
+  const query = useQuery({
+    queryKey: queryKeys.todayWeather(city ?? ''),
+    queryFn: () => getWeather(client, { city: city ?? '' }),
+    enabled: Boolean(city),
+    staleTime: HOUR,
   });
+  return query.data?.[0] ?? null;
 }
 
-/** Removes a garment photo's background (self-hosted rembg via Edge); returns
- *  the new `processed` image_asset id. */
-export function useRemoveBackground() {
-  const client = useSupabaseClient();
-  return useMutation({
-    mutationFn: (imageAssetId: string) => removeBackground(client, imageAssetId),
-  });
-}
+const SEARCH_DEBOUNCE_MS = 500;
+const MIN_QUERY = 3;
 
-/** Generates and stores a garment's text embedding (Nomic via Edge). */
-export function useEmbedGarment() {
+/** Garment ids whose image matches what the text means ("algo para una boda"),
+ *  best first. A complement of the text search: any failure reads as no results. */
+export function useSemanticSearch(text: string): { ids: string[]; isSearching: boolean } {
   const client = useSupabaseClient();
-  return useMutation({
-    mutationFn: (garmentId: string) => embedGarment(client, garmentId),
+  const query = text.trim();
+  const [debounced, setDebounced] = useState(query);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(query), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const enabled = debounced.length >= MIN_QUERY;
+  const search = useQuery({
+    queryKey: queryKeys.semanticSearch(debounced.toLowerCase()),
+    queryFn: () => searchGarments(client, debounced),
+    enabled,
+    staleTime: HOUR,
+    retry: false,
   });
-}
-
-/** Semantic wardrobe search (Nomic embeddings via Edge); returns ranked matches. */
-export function useSemanticSearch() {
-  const client = useSupabaseClient();
-  return useMutation({
-    mutationFn: (query: string) => searchGarments(client, query),
-  });
-}
-
-/** Scores how well a set of garments work together (Gemini via Edge). */
-export function useRecommendOutfit() {
-  const client = useSupabaseClient();
-  return useMutation({
-    mutationFn: (garmentIds: string[]) => recommendOutfit(client, garmentIds),
-  });
+  const isCurrent = query === debounced;
+  return {
+    ids: isCurrent && enabled ? (search.data ?? []).map((match) => match.id) : [],
+    isSearching: query.length >= MIN_QUERY && (!isCurrent || search.isLoading),
+  };
 }

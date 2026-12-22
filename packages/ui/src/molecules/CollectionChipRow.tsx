@@ -13,7 +13,8 @@ export type ChipRowItem = {
 export type CollectionChipRowProps = {
   /** Plain strings (value = label) or full items. */
   items: (string | ChipRowItem)[];
-  selected?: string | null;
+  /** One value, or several for a multiple choice. */
+  selected?: string | string[] | null;
   onSelect?: (value: string) => void;
   className?: string;
 };
@@ -51,9 +52,14 @@ export function CollectionChipRow({
     });
   }, []);
 
+  // Multiple choice: the user is tapping around the row, don't move it under them.
+  const single = typeof selected === 'string' ? selected : null;
+  const isSelected = (value: string) =>
+    Array.isArray(selected) ? selected.includes(value) : value === selected;
+
   useEffect(() => {
-    if (selected) scrollTo(selected);
-  }, [selected, scrollTo]);
+    if (single) scrollTo(single);
+  }, [single, scrollTo]);
 
   return (
     <ScrollView
@@ -68,12 +74,12 @@ export function CollectionChipRow({
             key={item.value}
             label={item.label}
             leading={item.leading}
-            selected={item.value === selected}
+            selected={isSelected(item.value)}
             onPress={() => onSelect?.(item.value)}
             onLayout={(event) => {
               offsets.current.set(item.value, event.nativeEvent.layout.x);
               // Selection may arrive before the chips are laid out.
-              if (item.value === selected) scrollTo(item.value);
+              if (item.value === single) scrollTo(item.value);
             }}
           />
         ))}

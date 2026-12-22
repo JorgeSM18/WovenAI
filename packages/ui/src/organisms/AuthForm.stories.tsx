@@ -8,6 +8,7 @@ const meta = {
   args: {
     onSignIn: async () => {},
     onSignUp: async () => false,
+    onForgotPassword: async () => {},
   },
 } satisfies Meta<typeof AuthForm>;
 

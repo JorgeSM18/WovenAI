@@ -1,18 +1,18 @@
 import { useAuth } from '@woven/data';
-import { AuthForm } from '@woven/ui';
+import { AuthForm, NewPasswordForm } from '@woven/ui';
 import { Navigate, useLocation } from 'react-router';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { authService } from '../auth/client';
 
 export function LoginPage() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isRecovering, finishRecovery } = useAuth();
   const location = useLocation();
 
   if (isLoading) return null;
   // On success the auth listener flips isAuthenticated; return to where the
   // user was headed (AppLayout stored it) or Home.
-  if (isAuthenticated) {
+  if (isAuthenticated && !isRecovering) {
     const from: unknown = location.state;
     const target =
       typeof from === 'object' && from !== null && 'from' in from && typeof from.from === 'string'
@@ -22,15 +22,30 @@ export function LoginPage() {
   }
 
   return (
-    <View className="flex-1 items-center justify-center bg-background p-md">
+    <ScrollView
+      className="flex-1 bg-background"
+      contentContainerClassName="grow items-center justify-center p-md"
+    >
       <View className="w-full max-w-md">
-        <AuthForm
-          onSignIn={async (email, password) => {
-            await authService.signIn(email, password);
-          }}
-          onSignUp={async (email, password) => !(await authService.signUp(email, password))}
-        />
+        {isRecovering ? (
+          <NewPasswordForm
+            onSave={async (password) => {
+              await authService.updatePassword(password);
+              finishRecovery();
+            }}
+          />
+        ) : (
+          <AuthForm
+            onSignIn={async (email, password) => {
+              await authService.signIn(email, password);
+            }}
+            onSignUp={async (email, password) => !(await authService.signUp(email, password))}
+            onForgotPassword={(email) =>
+              authService.requestPasswordReset(email, window.location.origin)
+            }
+          />
+        )}
       </View>
-    </View>
+    </ScrollView>
   );
 }

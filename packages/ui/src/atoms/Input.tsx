@@ -50,7 +50,7 @@ export function Input({
             onBlur?.(event);
           }}
           className={cn(
-            'flex-1 py-xs font-sans text-body-lg text-on-surface placeholder:text-outline',
+            'flex-1 py-xs font-sans text-body-lg text-on-surface placeholder:text-on-surface-variant',
             className,
           )}
           {...props}

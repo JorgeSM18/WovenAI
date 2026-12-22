@@ -1,14 +1,19 @@
 import {
   categoryLabel,
   colorLabel,
+  fabricLabel,
+  PATTERNS,
   SEASONS,
+  STYLES,
   type Category,
   type Color,
+  type Fabric,
+  type Pattern,
   type Season,
 } from '@woven/core';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -26,52 +31,51 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export type GarmentFormProps = {
-  /** Local preview; replaced by the cutout once the background is removed. */
-  previewUri: string | null;
+const toggled = (values: string[], value: string) =>
+  values.includes(value) ? values.filter((v) => v !== value) : [...values, value];
+
+export type GarmentFormFields = {
+  name: string;
+  categoryId: string | null;
+  colorId: string | null;
+  season: Season | null;
+  pattern: Pattern | null;
+  styles: string[];
+  fabricIds: string[];
   categories: Category[];
   colors: Color[];
-  name: string;
-  onNameChange: (name: string) => void;
-  categoryId: string | null;
-  onCategoryChange: (id: string) => void;
-  colorId: string | null;
-  onColorChange: (id: string) => void;
-  season: Season | null;
-  onSeasonChange: (season: Season | null) => void;
-  /** Omit to hide "Sugerir con IA" (e.g. no uploaded image yet). */
-  onSuggest?: () => void;
-  isSuggesting?: boolean;
-  suggestError?: string | null;
-  /** Extra message under the photo (e.g. offline notice). */
+  fabrics: Fabric[];
+  onChangeName: (name: string) => void;
+  onChangeCategory: (id: string) => void;
+  onChangeColor: (id: string) => void;
+  onChangeSeason: (season: Season | null) => void;
+  onChangePattern: (pattern: Pattern | null) => void;
+  onChangeStyles: (styles: string[]) => void;
+  onChangeFabrics: (ids: string[]) => void;
+};
+
+export type GarmentFormProps = GarmentFormFields & {
+  /** Photo of the garment; replaced by the cutout once it's ready. */
+  previewUri: string | null;
+  /** Message under the photo (see `DraftStageNotice`). */
   notice?: ReactNode;
+  saveLabel?: string;
   canSave: boolean;
   isSaving: boolean;
   saveError?: string | null;
   onSave: () => void;
 };
 
-/** New-garment form: photo, AI suggestion, name, category, color, season. */
+/** A garment's attributes, to create it or to edit it. */
 export function GarmentForm({
   previewUri,
-  categories,
-  colors,
-  name,
-  onNameChange,
-  categoryId,
-  onCategoryChange,
-  colorId,
-  onColorChange,
-  season,
-  onSeasonChange,
-  onSuggest,
-  isSuggesting = false,
-  suggestError,
   notice,
+  saveLabel = 'Guardar prenda',
   canSave,
   isSaving,
   saveError,
   onSave,
+  ...form
 }: GarmentFormProps) {
   return (
     <View className="gap-lg">
@@ -89,41 +93,28 @@ export function GarmentForm({
 
       {notice}
 
-      {onSuggest ? (
-        <Button
-          label={isSuggesting ? 'Analizando…' : 'Sugerir con IA'}
-          variant="secondary"
-          disabled={isSuggesting}
-          onPress={onSuggest}
-        />
-      ) : null}
-      {suggestError ? (
-        <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
-          {suggestError}
-        </Text>
-      ) : null}
-
       <Input
         label="Nombre"
         placeholder="p. ej. Camisa de lino azul"
-        value={name}
-        onChangeText={onNameChange}
+        value={form.name}
+        onChangeText={form.onChangeName}
+        maxLength={80}
       />
 
       <Section title="Categoría">
         <CollectionChipRow
-          items={categories.map((category) => ({
+          items={form.categories.map((category) => ({
             value: category.id,
             label: categoryLabel(category.name),
           }))}
-          selected={categoryId}
-          onSelect={onCategoryChange}
+          selected={form.categoryId}
+          onSelect={form.onChangeCategory}
         />
       </Section>
 
       <Section title="Color">
         <CollectionChipRow
-          items={colors.map((color) => ({
+          items={form.colors.map((color) => ({
             value: color.id,
             label: colorLabel(color.name),
             leading: (
@@ -133,19 +124,49 @@ export function GarmentForm({
               />
             ),
           }))}
-          selected={colorId}
-          onSelect={onColorChange}
+          selected={form.colorId}
+          onSelect={form.onChangeColor}
+        />
+      </Section>
+
+      <Section title="Estampado (opcional)">
+        <CollectionChipRow
+          items={[...PATTERNS]}
+          selected={form.pattern}
+          onSelect={(value) => {
+            const picked = PATTERNS.find((option) => option.value === value)?.value ?? null;
+            form.onChangePattern(form.pattern === picked ? null : picked);
+          }}
+        />
+      </Section>
+
+      <Section title="Material (opcional)">
+        <CollectionChipRow
+          items={form.fabrics.map((fabric) => ({
+            value: fabric.id,
+            label: fabricLabel(fabric.name),
+          }))}
+          selected={form.fabricIds}
+          onSelect={(id) => form.onChangeFabrics(toggled(form.fabricIds, id))}
         />
       </Section>
 
       <Section title="Temporada (opcional)">
         <CollectionChipRow
           items={SEASONS}
-          selected={season}
+          selected={form.season}
           onSelect={(value) => {
             const picked = SEASONS.find((option) => option.value === value)?.value ?? null;
-            onSeasonChange(season === picked ? null : picked);
+            form.onChangeSeason(form.season === picked ? null : picked);
           }}
+        />
+      </Section>
+
+      <Section title="Estilo (opcional)">
+        <CollectionChipRow
+          items={[...STYLES]}
+          selected={form.styles}
+          onSelect={(style) => form.onChangeStyles(toggled(form.styles, style))}
         />
       </Section>
 
@@ -155,11 +176,64 @@ export function GarmentForm({
         </Text>
       ) : null}
 
-      <Button
-        label={isSaving ? 'Guardando…' : 'Guardar prenda'}
-        disabled={!canSave || isSaving}
-        onPress={onSave}
-      />
+      <View className="gap-xs">
+        <Button
+          label={isSaving ? 'Guardando…' : saveLabel}
+          disabled={!canSave || isSaving}
+          onPress={onSave}
+        />
+        {!canSave ? (
+          <Text variant="label-sm" className="text-center text-on-surface-variant">
+            Pon un nombre y elige categoría y color para guardarla.
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const STAGES = {
+  uploading: { text: 'Subiendo la foto…', busy: true, retry: null },
+  upload_failed: {
+    text: 'No se pudo subir la foto. La conservamos aquí: inténtalo cuando tengas conexión.',
+    busy: false,
+    retry: 'Reintentar subida',
+  },
+  analysing: {
+    text: 'Quitando el fondo y reconociendo la prenda. Puedes ir rellenando o guardarla ya.',
+    busy: true,
+    retry: null,
+  },
+  ready: {
+    text: 'Revisa lo que hemos detectado y corrige lo que haga falta.',
+    busy: false,
+    retry: null,
+  },
+  analysis_failed: {
+    text: 'No pudimos analizar la foto. Rellena los datos a mano: el fondo se quitará más tarde.',
+    busy: false,
+    retry: 'Volver a analizar',
+  },
+} as const;
+
+/** What is happening with the new garment's photo, with a way to try again. */
+export function DraftStageNotice({
+  stage,
+  onRetry,
+}: {
+  stage: keyof typeof STAGES;
+  onRetry: () => void;
+}) {
+  const { text, busy, retry } = STAGES[stage];
+  return (
+    <View className="gap-sm" accessibilityLiveRegion="polite">
+      <View className="flex-row items-center gap-sm">
+        {busy ? <ActivityIndicator /> : null}
+        <Text variant="body-md" className="flex-1 text-on-surface-variant">
+          {text}
+        </Text>
+      </View>
+      {retry ? <Button label={retry} variant="secondary" onPress={onRetry} /> : null}
     </View>
   );
 }

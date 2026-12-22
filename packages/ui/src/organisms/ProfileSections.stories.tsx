@@ -14,7 +14,7 @@ function ProfileSections({ loading }: { loading: boolean }) {
         displayName={loading ? undefined : 'ana-lino'}
         onChangeAvatar={() => {}}
       />
-      <ProfileEditForm initialUsername="ana-lino" onSave={async () => {}} />
+      <ProfileEditForm initialUsername="ana-lino" initialCity="Madrid" onSave={async () => {}} />
       <PreferencesSettings
         theme="system"
         units="metric"

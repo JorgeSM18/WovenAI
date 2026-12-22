@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { autoLayoutOutfit, matchLabel } from './outfit';
+import { autoLayoutOutfit, LOOK_CANVAS, LOOK_ITEM, matchLabel, placeInLook } from './outfit';
 
 describe('matchLabel', () => {
   it('maps score ranges to labels', () => {
@@ -13,26 +13,39 @@ describe('matchLabel', () => {
 });
 
 describe('autoLayoutOutfit', () => {
-  it('lays items out in a 3-column grid, in order', () => {
-    const layout = autoLayoutOutfit(['a', 'b', 'c', 'd']);
-    expect(layout.map(({ posX, posY }) => [posX, posY])).toEqual([
-      [20, 20],
-      [145, 20],
-      [270, 20],
-      [20, 185],
-    ]);
-    expect(layout.every((item) => item.scale === 1 && item.rotation === 0)).toBe(true);
-    expect(layout.map((item) => item.zIndex)).toEqual([0, 1, 2, 3]);
-    expect(layout.map((item) => item.garmentId)).toEqual(['a', 'b', 'c', 'd']);
+  const look = [
+    { id: 'shoes', categoryName: 'Footwear' },
+    { id: 'shirt', categoryName: 'Tops' },
+    { id: 'shirt2', categoryName: 'Tops' },
+    { id: 'trousers', categoryName: 'Bottoms' },
+    { id: 'coat', categoryName: 'Outerwear' },
+    { id: 'odd' },
+  ];
+
+  it('keeps every garment, with unique layers and distinct spots', () => {
+    const layout = autoLayoutOutfit(look);
+    expect(layout.map((item) => item.garmentId).sort()).toEqual(look.map((g) => g.id).sort());
+    expect(layout.map((item) => item.zIndex)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(new Set(layout.map((item) => `${item.posX},${item.posY}`)).size).toBe(look.length);
   });
 
-  it('fits the phone-width canvas (390px) with 110px items', () => {
-    expect(
-      Math.max(
-        ...autoLayoutOutfit(Array.from({ length: 9 }, (_, i) => String(i))).map(
-          (item) => item.posX + 110,
-        ),
-      ),
-    ).toBeLessThanOrEqual(390);
+  it('stays inside the canvas for one garment of each category', () => {
+    for (const categoryName of [
+      'Tops',
+      'Bottoms',
+      'Dresses',
+      'Outerwear',
+      'Footwear',
+      'Bags',
+      'Accessories',
+    ]) {
+      const { posX, posY, scale } = placeInLook(categoryName);
+      const [cx, cy] = [posX + LOOK_ITEM.width / 2, posY + LOOK_ITEM.height / 2];
+      const [halfW, halfH] = [(LOOK_ITEM.width * scale) / 2, (LOOK_ITEM.height * scale) / 2];
+      expect(cx - halfW).toBeGreaterThanOrEqual(0);
+      expect(cy - halfH).toBeGreaterThanOrEqual(0);
+      expect(cx + halfW).toBeLessThanOrEqual(LOOK_CANVAS.width);
+      expect(cy + halfH).toBeLessThanOrEqual(LOOK_CANVAS.height);
+    }
   });
 });

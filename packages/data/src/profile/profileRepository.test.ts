@@ -16,6 +16,7 @@ const row: ProfileRow = {
   theme_pref: 'dark',
   units_pref: 'imperial',
   language: 'es-ES',
+  home_city: 'Madrid',
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-02T00:00:00Z',
 };
@@ -32,6 +33,7 @@ describe('rowToProfile', () => {
       theme: 'dark',
       units: 'imperial',
       language: 'es-ES',
+      homeCity: 'Madrid',
       createdAt: '2026-01-01T00:00:00Z',
       updatedAt: '2026-01-02T00:00:00Z',
     });

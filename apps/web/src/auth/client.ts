@@ -12,6 +12,11 @@ if (!url || !publishableKey) {
 }
 
 // The browser persists the session in localStorage (mobile uses secure storage).
-export const supabase = createWovenClient({ url, publishableKey, storage: window.localStorage });
+export const supabase = createWovenClient({
+  url,
+  publishableKey,
+  storage: window.localStorage,
+  detectSessionInUrl: true,
+});
 
 export const authService = createAuthService(supabase);

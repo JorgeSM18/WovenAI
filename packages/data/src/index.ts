@@ -14,90 +14,57 @@ export {
   useImageUrl,
   useDeleteAccount,
   useEnsureUsername,
+  useNeedsOnboarding,
 } from './profile/useProfile';
-export {
-  countGarments,
-  createGarment,
-  listGarments,
-  listForgottenGarments,
-  getGarment,
-  setGarmentFavorite,
-  deleteGarment,
-  markGarmentWorn,
-  setGarmentImage,
-  linkProcessedImage,
-} from './garment/garmentRepository';
-export type { CreateGarmentInput, WardrobeItem, GarmentDetail } from './garment/garmentRepository';
-export { useGarmentCount } from './garment/useGarmentCount';
-export { useCreateGarment } from './garment/useCreateGarment';
-export { usePendingCutouts } from './garment/usePendingCutouts';
-export { useGarments, useGarment, useForgottenGarments } from './garment/useGarments';
-export {
-  useSetFavorite,
-  useDeleteGarment,
-  useMarkGarmentWorn,
-  useGarmentDetailActions,
-} from './garment/useGarmentActions';
-export { saveOutfit, listOutfits, getOutfit } from './outfit/outfitRepository';
 export type {
-  CreateOutfitInput,
-  OutfitItemInput,
-  OutfitSummary,
-  OutfitDetail,
-  OutfitItemView,
-} from './outfit/outfitRepository';
-export { useSaveOutfit, useOutfits, useOutfit } from './outfit/useSaveOutfit';
+  CreateGarmentInput,
+  GarmentDetail,
+  GarmentFields,
+  WardrobeItem,
+} from './garment/garmentRepository';
+export { useCreateGarment, useReplacePhoto, useUpdateGarment } from './garment/useCreateGarment';
 export {
-  listTrips,
-  createTrip,
-  getTrip,
-  listTripGarments,
-  addTripGarment,
-  removeTripGarment,
-  getTripDays,
-  assignOutfitToDay,
-} from './trip/tripRepository';
-export type { TripGarment, TripDayAssignment } from './trip/tripRepository';
+  useOrphanCleanup,
+  usePendingImageWork,
+  useRetryImageWork,
+} from './garment/usePendingImageWork';
 export {
-  useTrips,
-  useCreateTrip,
+  useForgottenGarments,
+  useGarment,
+  useGarmentCount,
+  useGarments,
+  useSimilarGarments,
+} from './garment/useGarments';
+export { useWardrobeView } from './garment/useWardrobeView';
+export { useGarmentDetailActions } from './garment/useGarmentActions';
+export {
+  useGarmentDraft,
+  useGarmentEdit,
+  type DraftPhoto,
+  type DraftStage,
+} from './garment/useGarmentDraft';
+export type { Outfit, OutfitItemInput, OutfitItemView } from './outfit/outfitRepository';
+export { useDeleteOutfit, useOutfit, useOutfits, useSaveOutfit } from './outfit/useSaveOutfit';
+export { useStudioActions, useTodayLook, type TodayLook } from './outfit/useStudioActions';
+export type { StoredTrip, TripDayAssignment, TripGarment } from './trip/tripRepository';
+export {
+  useDeleteTrip,
+  useSaveTrip,
+  useSetTripDayOutfit,
+  useToggleTripGarment,
   useTrip,
   useTripGarments,
-  useToggleTripGarment,
-  useTripDays,
-  useAssignOutfitToDay,
-  usePlanTrip,
-  useApplyTripPlan,
-  type TripPlanResult,
+  useTrips,
 } from './trip/useTrips';
-export {
-  useTripWeather,
-  useClassifyGarment,
-  useRemoveBackground,
-  useEmbedGarment,
-  useSemanticSearch,
-  useRecommendOutfit,
-} from './ai/useAi';
-export type { GarmentMatch, OutfitRecommendation } from '@woven/api';
-export { listCategories, listColors } from './reference/referenceRepository';
-export { useCategories, useColors } from './reference/useReference';
-export {
-  listStylePreferences,
-  addStylePreference,
-  removeStylePreference,
-  rowToStylePreference,
-} from './stylePreference/stylePreferenceRepository';
+export { useTripOverview, useTripPlanner, type TripPlanView } from './trip/useTripPlanner';
+export { useCollections } from './collection/useCollections';
+export type { Collection } from './collection/collectionRepository';
+export { useSemanticSearch, useTodayWeather } from './ai/useAi';
+export { useCategories, useColors, useFabrics } from './reference/useReference';
 export {
   useStylePreferences,
   useAddStylePreference,
   useRemoveStylePreference,
 } from './stylePreference/useStylePreferences';
-export { createImageAsset } from './image/imageAssetRepository';
-export type { ImageType, NewImageAsset } from './image/imageAssetRepository';
-export { uploadImage } from './image/uploadImage';
-export type { UploadImageInput, UploadedImage } from './image/uploadImage';
 export { useUploadImage } from './image/useUploadImage';
-export { useGarmentDraft } from './garment/useGarmentDraft';
-export { applyClassification, type GarmentSuggestion } from './garment/garmentSuggestion';
-export { useStudioActions, useOutfitMatch, type OutfitMatch } from './outfit/useStudioActions';
-export { useTripPlanner, type TripPlanView } from './trip/useTripPlanner';
+export type { UploadImageInput, UploadedImage } from './image/uploadImage';

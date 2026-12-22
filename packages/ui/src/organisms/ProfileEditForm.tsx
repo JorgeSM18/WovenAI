@@ -1,4 +1,4 @@
-import { validateProfileEdit } from '@woven/core';
+import { authErrorMessage, validateProfileEdit } from '@woven/core';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
@@ -9,13 +9,19 @@ import { Text } from '../atoms/Text';
 export type ProfileEditFormProps = {
   /** Prefills the username once known. */
   initialUsername: string | null | undefined;
+  initialCity: string | null | undefined;
   /** Persist the changes; `password` is null when it shouldn't change. Throw on failure. */
-  onSave: (username: string, password: string | null) => Promise<void>;
+  onSave: (input: {
+    username: string;
+    homeCity: string | null;
+    password: string | null;
+  }) => Promise<void>;
 };
 
-/** Username + optional password change, validated before saving. */
-export function ProfileEditForm({ initialUsername, onSave }: ProfileEditFormProps) {
+/** Username, city and optional password change, validated before saving. */
+export function ProfileEditForm({ initialUsername, initialCity, onSave }: ProfileEditFormProps) {
   const [username, setUsername] = useState('');
+  const [city, setCity] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
@@ -24,6 +30,9 @@ export function ProfileEditForm({ initialUsername, onSave }: ProfileEditFormProp
   useEffect(() => {
     if (initialUsername) setUsername(initialUsername);
   }, [initialUsername]);
+  useEffect(() => {
+    if (initialCity) setCity(initialCity);
+  }, [initialCity]);
 
   const save = async () => {
     const error = validateProfileEdit({ username, password, confirm });
@@ -34,15 +43,16 @@ export function ProfileEditForm({ initialUsername, onSave }: ProfileEditFormProp
     setMessage(null);
     setBusy(true);
     try {
-      await onSave(username.trim(), password.length > 0 ? password : null);
+      await onSave({
+        username: username.trim(),
+        homeCity: city.trim() || null,
+        password: password.length > 0 ? password : null,
+      });
       setPassword('');
       setConfirm('');
       setMessage({ text: 'Cambios guardados.', isError: false });
-    } catch {
-      setMessage({
-        text: 'No se pudieron guardar los cambios. Inténtalo de nuevo.',
-        isError: true,
-      });
+    } catch (error) {
+      setMessage({ text: authErrorMessage(error), isError: true });
     } finally {
       setBusy(false);
     }
@@ -56,7 +66,20 @@ export function ProfileEditForm({ initialUsername, onSave }: ProfileEditFormProp
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"
+        maxLength={40}
       />
+      <View className="gap-xs">
+        <Input
+          label="Tu ciudad"
+          placeholder="p. ej. Valencia"
+          value={city}
+          onChangeText={setCity}
+          maxLength={80}
+        />
+        <Text variant="label-sm" className="text-on-surface-variant">
+          Solo la usamos para consultar el tiempo de «El look de hoy».
+        </Text>
+      </View>
 
       <View className="gap-sm">
         <Text variant="label-caps" className="text-on-surface-variant">

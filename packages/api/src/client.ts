@@ -17,6 +17,8 @@ export type WovenClientConfig = {
   url: string;
   publishableKey: string;
   storage: AuthStorage;
+  /** Web: starts the session from the links in Auth emails. */
+  detectSessionInUrl?: boolean;
 };
 
 export type WovenClient = SupabaseClient<Database>;
@@ -27,13 +29,14 @@ export function createWovenClient({
   url,
   publishableKey,
   storage,
+  detectSessionInUrl = false, // native has no redirect URL to parse
 }: WovenClientConfig): WovenClient {
   return createClient<Database>(url, publishableKey, {
     auth: {
       storage,
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: false, // native has no OAuth redirect URL to parse
+      detectSessionInUrl,
     },
   });
 }

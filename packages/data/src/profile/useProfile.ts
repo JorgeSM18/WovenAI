@@ -3,6 +3,7 @@ import { generateUsername, type Profile, type ProfileUpdate } from '@woven/core'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
+import { useGarmentCount } from '../garment/useGarments';
 import { queryKeys } from '../queryKeys';
 import { useSupabaseClient } from '../supabaseContext';
 import { getProfile, signedAvatarUrl, updateProfile } from './profileRepository';
@@ -29,7 +30,7 @@ export function useDeleteAccount() {
 export function useImageUrl(assetId: string | null) {
   const client = useSupabaseClient();
   return useQuery({
-    queryKey: queryKeys.avatarUrl(assetId ?? ''),
+    queryKey: queryKeys.imageUrl(assetId ?? ''),
     queryFn: () => (assetId ? signedAvatarUrl(client, assetId) : null),
     enabled: Boolean(assetId),
     staleTime: 50 * 60 * 1000,
@@ -59,6 +60,14 @@ export function useUpdateProfile(userId: string) {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: key }),
   });
+}
+
+/** Whether to welcome the user (first run with an empty wardrobe); null while unknown. */
+export function useNeedsOnboarding(userId: string): boolean | null {
+  const profile = useProfile(userId);
+  const garments = useGarmentCount(userId);
+  if (!profile.isSuccess || !garments.isSuccess) return null;
+  return !profile.data.hasCompletedOnboarding && garments.data === 0;
 }
 
 /** Gives accounts without a username a random, changeable one (once per mount). */

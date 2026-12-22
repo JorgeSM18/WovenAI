@@ -20,7 +20,7 @@ export function SearchBar({ className, placeholder, ...props }: SearchBarProps) 
       <TextInput
         accessibilityLabel="Buscar"
         placeholder={placeholder ?? 'Buscar'}
-        className="flex-1 font-sans text-body-lg text-on-surface placeholder:text-outline"
+        className="flex-1 font-sans text-body-lg text-on-surface placeholder:text-on-surface-variant"
         {...props}
       />
     </View>

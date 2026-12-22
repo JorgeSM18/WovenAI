@@ -1,72 +1,33 @@
-// T-0904 · Edge Function: semantic wardrobe search. Embeds the query text with
-// Nomic Embed Text v1.5 (768d) and ranks the caller's garments by cosine
-// similarity via the `search_garments` RPC (RLS-scoped). Runs on Supabase Edge.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+// T-0904 · Edge Function: semantic wardrobe search ("algo elegante para una boda").
+// Embeds the query with our own vision service (FashionSigLIP) and ranks the
+// caller's garments by similarity with the `search_garments` RPC (RLS-scoped).
 import { z } from 'npm:zod@3';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  // supabase-js also sends apikey + x-client-info; browsers reject the call otherwise.
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { HttpError, serveJson } from '../_shared/http.ts';
+import { callVision, embeddingSchema, takeQuota, toVector } from '../_shared/vision.ts';
 
 const bodySchema = z.object({
-  query: z.string().min(1),
-  match_count: z.number().int().positive().max(50).optional(),
+  query: z.string().trim().min(1).max(200),
+  match_count: z.number().int().positive().max(50).default(20),
 });
-const embedSchema = z.object({ embedding: z.array(z.number()).length(768) });
 
-function json(payload: unknown, status: number): Response {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+const matchSchema = z.object({ id: z.string(), similarity: z.number() });
+
+serveJson(bodySchema, async (body, caller) => {
+  await takeQuota(caller, 'search');
+  const { embedding } = await callVision(
+    '/embed',
+    { text: body.query },
+    z.object({ embedding: embeddingSchema }),
+  );
+  const { data, error } = await caller.client.rpc('search_garments', {
+    query_embedding: toVector(embedding),
+    match_count: body.match_count,
   });
-}
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
-
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'missing_authorization' }, 401);
-
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const embedUrl = Deno.env.get('EMBED_URL');
-  if (!url || !anonKey) return json({ error: 'server_misconfigured' }, 500);
-  if (!embedUrl) return json({ error: 'embed_not_configured' }, 500);
-
-  let body: z.infer<typeof bodySchema>;
-  try {
-    body = bodySchema.parse(await req.json());
-  } catch {
-    return json({ error: 'invalid_body' }, 400);
-  }
-
-  // Embed the query (search_query prefix shares Nomic's space with stored docs).
-  let vector: number[];
-  try {
-    const res = await fetch(embedUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input: `search_query: ${body.query}`, task_type: 'search_query' }),
-    });
-    if (!res.ok) return json({ error: 'embed_failed' }, 502);
-    vector = embedSchema.parse(await res.json()).embedding;
-  } catch {
-    return json({ error: 'embed_failed' }, 502);
-  }
-
-  // RLS applies through the RPC (security invoker) — only the caller's garments.
-  const client = createClient(url, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data, error } = await client.rpc('search_garments', {
-    query_embedding: `[${vector.join(',')}]`,
-    match_count: body.match_count ?? 20,
-  });
-  if (error) return json({ error: 'search_failed' }, 500);
-
-  return json({ results: data ?? [] }, 200);
+  if (error) throw new HttpError(500, 'search_failed');
+  // Similarities are small and their level depends on the query, so "related" is
+  // relative to the best match. ponytail: tuned on 156 photos; revisit with real use.
+  const results = z.array(matchSchema).parse(data ?? []);
+  const top = results[0]?.similarity ?? 0;
+  return { results: results.filter(({ similarity }) => similarity > 0 && similarity >= top / 2) };
 });

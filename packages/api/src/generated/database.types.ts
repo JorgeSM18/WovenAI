@@ -102,6 +102,35 @@ export type Database = {
           },
         ]
       }
+      ai_usage: {
+        Row: {
+          calls: number
+          fn: string
+          hour: string
+          user_id: string
+        }
+        Insert: {
+          calls?: number
+          fn: string
+          hour: string
+          user_id: string
+        }
+        Update: {
+          calls?: number
+          fn?: string
+          hour?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brand: {
         Row: {
           id: string
@@ -270,10 +299,12 @@ export type Database = {
           last_worn_at: string | null
           name: string
           original_image_id: string | null
+          pattern: string | null
           primary_color_id: string
           processed_image_id: string | null
           purchase_price: number | null
           season: Database["public"]["Enums"]["season"] | null
+          show_original: boolean
           status: Database["public"]["Enums"]["garment_status"]
           style: string[]
           updated_at: string
@@ -290,10 +321,12 @@ export type Database = {
           last_worn_at?: string | null
           name: string
           original_image_id?: string | null
+          pattern?: string | null
           primary_color_id: string
           processed_image_id?: string | null
           purchase_price?: number | null
           season?: Database["public"]["Enums"]["season"] | null
+          show_original?: boolean
           status?: Database["public"]["Enums"]["garment_status"]
           style?: string[]
           updated_at?: string
@@ -310,10 +343,12 @@ export type Database = {
           last_worn_at?: string | null
           name?: string
           original_image_id?: string | null
+          pattern?: string | null
           primary_color_id?: string
           processed_image_id?: string | null
           purchase_price?: number | null
           season?: Database["public"]["Enums"]["season"] | null
+          show_original?: boolean
           status?: Database["public"]["Enums"]["garment_status"]
           style?: string[]
           updated_at?: string
@@ -402,6 +437,7 @@ export type Database = {
           id: string
           mime: string | null
           storage_path: string
+          thumb_path: string | null
           type: Database["public"]["Enums"]["image_type"]
           user_id: string
           width: number | null
@@ -413,6 +449,7 @@ export type Database = {
           id?: string
           mime?: string | null
           storage_path: string
+          thumb_path?: string | null
           type: Database["public"]["Enums"]["image_type"]
           user_id: string
           width?: number | null
@@ -424,6 +461,7 @@ export type Database = {
           id?: string
           mime?: string | null
           storage_path?: string
+          thumb_path?: string | null
           type?: Database["public"]["Enums"]["image_type"]
           user_id?: string
           width?: number | null
@@ -440,6 +478,7 @@ export type Database = {
       }
       outfit: {
         Row: {
+          auto_trip_id: string | null
           cover_image_id: string | null
           created_at: string
           id: string
@@ -450,6 +489,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          auto_trip_id?: string | null
           cover_image_id?: string | null
           created_at?: string
           id?: string
@@ -460,6 +500,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          auto_trip_id?: string | null
           cover_image_id?: string | null
           created_at?: string
           id?: string
@@ -470,6 +511,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "outfit_auto_trip_id_fkey"
+            columns: ["auto_trip_id"]
+            isOneToOne: false
+            referencedRelation: "trip"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "outfit_cover_image_id_fkey"
             columns: ["cover_image_id"]
@@ -541,6 +589,7 @@ export type Database = {
           display_name: string | null
           email: string | null
           has_completed_onboarding: boolean
+          home_city: string | null
           id: string
           language: string
           theme_pref: Database["public"]["Enums"]["theme_pref"]
@@ -554,6 +603,7 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           has_completed_onboarding?: boolean
+          home_city?: string | null
           id: string
           language?: string
           theme_pref?: Database["public"]["Enums"]["theme_pref"]
@@ -567,6 +617,7 @@ export type Database = {
           display_name?: string | null
           email?: string | null
           has_completed_onboarding?: boolean
+          home_city?: string | null
           id?: string
           language?: string
           theme_pref?: Database["public"]["Enums"]["theme_pref"]
@@ -766,11 +817,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_trip_plan: {
+        Args: { p_days: Json; p_trip: string }
+        Returns: undefined
+      }
       assign_outfit_to_day: {
         Args: { p_date: string; p_outfit: string; p_trip: string }
         Returns: string
       }
-      save_outfit: { Args: { items: Json; name: string }; Returns: string }
+      delete_garment: { Args: { g: string }; Returns: string[] }
+      orphan_images: { Args: never; Returns: string[] }
+      save_collection: {
+        Args: {
+          p_garments: string[]
+          p_id?: string
+          p_name: string
+          p_suggested?: boolean
+        }
+        Returns: string
+      }
+      save_outfit: {
+        Args: { items: Json; name: string; p_match_score?: number }
+        Returns: string
+      }
       search_garments: {
         Args: { match_count?: number; query_embedding: string }
         Returns: {
@@ -778,7 +847,37 @@ export type Database = {
           similarity: number
         }[]
       }
+      set_garment_fabrics: {
+        Args: { fabrics: string[]; g: string }
+        Returns: undefined
+      }
+      similar_garments: {
+        Args: { g: string; match_count?: number }
+        Returns: {
+          id: string
+          similarity: number
+        }[]
+      }
       soft_delete_garment: { Args: { g: string }; Returns: undefined }
+      take_ai_quota: { Args: { p_fn: string }; Returns: boolean }
+      update_outfit: {
+        Args: {
+          p_items: Json
+          p_match_score?: number
+          p_name: string
+          p_outfit: string
+        }
+        Returns: undefined
+      }
+      update_trip: {
+        Args: {
+          p_destination: string
+          p_end: string
+          p_start: string
+          p_trip: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       ai_reco_status: "active" | "dismissed" | "applied"

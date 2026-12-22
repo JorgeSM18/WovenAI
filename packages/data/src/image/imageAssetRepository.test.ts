@@ -14,7 +14,10 @@ function makeClient(paths: string[], removeError: Error | null = null) {
   const from = vi.fn(() => ({
     select: () => ({
       in: () =>
-        Promise.resolve({ data: paths.map((storage_path) => ({ storage_path })), error: null }),
+        Promise.resolve({
+          data: paths.map((storage_path) => ({ storage_path, thumb_path: null })),
+          error: null,
+        }),
     }),
     delete: () => ({
       in: (_column: string, ids: string[]) => {

@@ -36,13 +36,26 @@ export async function createImageAsset(client: WovenClient, input: NewImageAsset
  *  of a saved garment — the garment would lose them (FK `on delete set null`). */
 export async function deleteImageAssets(client: WovenClient, ids: string[]): Promise<void> {
   if (ids.length === 0) return;
-  const { data, error } = await client.from('image_asset').select('storage_path').in('id', ids);
+  const { data, error } = await client
+    .from('image_asset')
+    .select('storage_path, thumb_path')
+    .in('id', ids);
   if (error) throw error;
   if (data.length > 0) {
-    const keys = data.map((row) => stripBucket(row.storage_path));
+    const keys = data
+      .flatMap((row) => [row.storage_path, row.thumb_path])
+      .filter((path): path is string => path !== null)
+      .map(stripBucket);
     const { error: removeError } = await client.storage.from('images').remove(keys);
     if (removeError) throw removeError;
   }
   const { error: deleteError } = await client.from('image_asset').delete().in('id', ids);
   if (deleteError) throw deleteError;
+}
+
+/** Deletes the caller's images that no garment, avatar or cover uses (`orphan_images`). */
+export async function deleteOrphanImages(client: WovenClient): Promise<void> {
+  const { data, error } = await client.rpc('orphan_images');
+  if (error) throw error;
+  await deleteImageAssets(client, data);
 }

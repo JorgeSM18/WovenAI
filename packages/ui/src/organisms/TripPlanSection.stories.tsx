@@ -14,6 +14,7 @@ const meta = {
     view: {
       status: 'ready',
       packingCount: 4,
+      uncovered: 0,
       days: [
         {
           date: '2026-10-02',
@@ -46,6 +47,5 @@ type Story = StoryObj<typeof meta>;
 
 export const Proposal: Story = {};
 export const Idle: Story = { args: { view: { status: 'idle' } } };
-export const Loading: Story = { args: { view: { status: 'loading' } } };
-export const Unavailable: Story = { args: { view: { status: 'unavailable' } } };
+export const Empty: Story = { args: { view: { status: 'empty' } } };
 export const Applied: Story = { args: { view: { status: 'applied' } } };

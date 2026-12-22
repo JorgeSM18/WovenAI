@@ -2,15 +2,39 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../queryKeys';
 import { useSupabaseClient } from '../supabaseContext';
-import { getOutfit, listOutfits, saveOutfit, type CreateOutfitInput } from './outfitRepository';
+import {
+  deleteOutfit,
+  getOutfit,
+  listOutfits,
+  saveOutfit,
+  updateOutfit,
+  type OutfitInput,
+} from './outfitRepository';
 
-/** Saves an outfit (transactional RPC) and refreshes the outfit list. */
-export function useSaveOutfit(userId: string) {
+/** Creates the outfit, or replaces it when `id` is given; resolves its id. */
+export function useSaveOutfit() {
   const client = useSupabaseClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateOutfitInput) => saveOutfit(client, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.outfits(userId) }),
+    mutationFn: async ({ id, input }: { id: string | null; input: OutfitInput }) => {
+      if (!id) return saveOutfit(client, input);
+      await updateOutfit(client, id, input);
+      return id;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.allOutfits() }),
+  });
+}
+
+export function useDeleteOutfit() {
+  const client = useSupabaseClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteOutfit(client, id),
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: queryKeys.outfit(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allOutfits() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.allTrips() });
+    },
   });
 }
 

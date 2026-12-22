@@ -1,14 +1,15 @@
 import { formatTripRange, TRIP_STATUS_LABELS } from '@woven/core';
-import { useAuth, useTrips } from '@woven/data';
+import { useTrips } from '@woven/data';
 import { Button, EmptyStateTemplate, ErrorState, ListSkeleton, Text, TripCard } from '@woven/ui';
 import { useNavigate } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { useUserId } from '../features/useUserId';
+
 /** Web Viajes: planned trips, newest first, and the entry to plan a new one. */
 export function TripsPage() {
-  const { session } = useAuth();
   const navigate = useNavigate();
-  const trips = useTrips(session?.user.id ?? '');
+  const trips = useTrips(useUserId());
   const items = trips.data ?? [];
   const planTrip = () => {
     void navigate('/trips/new');

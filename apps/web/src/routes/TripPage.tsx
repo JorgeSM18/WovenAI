@@ -1,17 +1,17 @@
-import { enumerateDates, formatForecast, formatTripDay, formatTripRange } from '@woven/core';
+import { formatTripRange } from '@woven/core';
 import {
-  useAssignOutfitToDay,
-  useAuth,
+  useDeleteTrip,
   useGarments,
   useOutfits,
-  useTrip,
-  useTripDays,
-  useTripGarments,
-  useTripWeather,
+  useSetTripDayOutfit,
   useToggleTripGarment,
+  useTripOverview,
   useTripPlanner,
 } from '@woven/data';
 import {
+  Button,
+  ConfirmDialog,
+  ErrorState,
   FlowHeader,
   Skeleton,
   Text,
@@ -19,52 +19,57 @@ import {
   TripPackingSection,
   TripPlanSection,
 } from '@woven/ui';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
+
+import { useUserId } from '../features/useUserId';
 
 /** Web trip detail (/trip/:id): luggage and a look per day with its forecast. */
 export function TripPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
-
-  const trip = useTrip(id);
-  const wardrobe = useGarments(userId);
-  const packed = useTripGarments(id);
-  const togglePacked = useToggleTripGarment(id);
-  const outfits = useOutfits(userId);
-  const days = useTripDays(id);
-  const assign = useAssignOutfitToDay(id);
-  const weather = useTripWeather(id);
+  const userId = useUserId();
+  const { trip, days, packedIds, insight } = useTripOverview(userId, id);
   const planner = useTripPlanner(userId, id);
-
-  const packedIds = new Set(packed.data?.map((item) => item.garmentId));
-  const outfitByDate = new Map(days.data?.map((day) => [day.date, day.outfitId]));
-  const weatherByDate = new Map(weather.data?.map((snapshot) => [snapshot.date, snapshot]));
-  const dates = trip.data ? enumerateDates(trip.data.startDate, trip.data.endDate) : [];
+  const wardrobe = useGarments(userId);
+  const outfits = useOutfits(userId);
+  const togglePacked = useToggleTripGarment(id);
+  const setDayOutfit = useSetTripDayOutfit(id);
+  const remove = useDeleteTrip();
+  const [confirming, setConfirming] = useState(false);
+  const back = () => void navigate('/trips');
+  const withLook = days.filter((day) => day.outfit).length;
 
   return (
     <View className="flex-1">
-      <FlowHeader
-        title={trip.data?.destination ?? 'Viaje'}
-        onBack={() => {
-          void navigate('/trips');
-        }}
-      />
+      <FlowHeader title={trip.data?.destination ?? 'Viaje'} onBack={back} />
       <ScrollView className="flex-1">
         <View className="gap-lg p-md">
-          {trip.isPending ? (
+          {trip.isError ? (
+            <ErrorState title="No pudimos cargar este viaje" onRetry={() => void trip.refetch()} />
+          ) : !trip.data ? (
             <Skeleton className="h-24 w-full rounded-lg" />
-          ) : trip.isError ? (
-            <Text variant="body-md" className="text-error">
-              No pudimos cargar este viaje.
-            </Text>
           ) : (
             <>
-              <Text variant="body-md" className="text-on-surface-variant">
-                {formatTripRange(trip.data.startDate, trip.data.endDate, new Date().getFullYear())}
-              </Text>
+              <View className="gap-base">
+                <Text variant="body-lg" className="text-on-surface">
+                  {formatTripRange(
+                    trip.data.startDate,
+                    trip.data.endDate,
+                    new Date().getFullYear(),
+                  )}
+                </Text>
+                <Text variant="body-md" className="text-on-surface-variant">
+                  {withLook} de {days.length} {days.length === 1 ? 'día' : 'días'} con look ·{' '}
+                  {packedIds.size} {packedIds.size === 1 ? 'prenda' : 'prendas'} en la maleta
+                </Text>
+                {days.length > 0 && days.every((day) => !day.forecast) ? (
+                  <Text variant="body-md" className="text-on-surface-variant">
+                    La previsión del tiempo aparece unos 15 días antes del viaje.
+                  </Text>
+                ) : null}
+              </View>
 
               <TripPlanSection
                 view={planner.view}
@@ -79,30 +84,76 @@ export function TripPage() {
               <TripPackingSection
                 garments={wardrobe.data ?? []}
                 packedIds={packedIds}
-                onToggle={(garmentId, isPacked) =>
-                  togglePacked.mutate({ garmentId, packed: isPacked })
+                insight={insight}
+                error={
+                  togglePacked.isError ? 'No se pudo cambiar la maleta. Inténtalo de nuevo.' : null
                 }
+                onToggle={(garmentId, packed) => togglePacked.mutate({ garmentId, packed })}
               />
 
-              <View className="gap-md">
-                <Text variant="label-caps" className="text-on-surface-variant">
-                  Días
+              <View className="gap-sm">
+                <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
+                  Un look por día
                 </Text>
-                {dates.map((date) => (
+                {setDayOutfit.isError ? (
+                  <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+                    No se pudo cambiar el look del día. Inténtalo de nuevo.
+                  </Text>
+                ) : null}
+                {outfits.isSuccess && outfits.data.length === 0 ? (
+                  <Text variant="body-md" className="text-on-surface-variant">
+                    Aún no tienes looks. Prepara la maleta automática o crea uno en Looks.
+                  </Text>
+                ) : null}
+                {days.map((day) => (
                   <TripDayRow
-                    key={date}
-                    label={formatTripDay(date)}
-                    forecast={formatForecast(weatherByDate.get(date))}
+                    key={day.date}
+                    label={day.label}
+                    forecast={day.forecast}
                     outfits={outfits.data ?? []}
-                    selectedOutfitId={outfitByDate.get(date) ?? null}
-                    onSelectOutfit={(outfitId) => assign.mutate({ date, outfitId })}
+                    selected={day.outfit}
+                    warning={day.warning}
+                    onSelectOutfit={(outfitId) =>
+                      setDayOutfit.mutate({
+                        date: day.date,
+                        outfitId,
+                        garmentIds:
+                          outfits.data
+                            ?.find((outfit) => outfit.id === outfitId)
+                            ?.items.map((item) => item.garmentId) ?? [],
+                      })
+                    }
                   />
                 ))}
+              </View>
+
+              <View className="flex-row flex-wrap gap-sm">
+                <Button
+                  label="Editar destino y fechas"
+                  variant="secondary"
+                  onPress={() => void navigate(`/trip/${id}/edit`)}
+                />
+                <Button
+                  label="Eliminar viaje"
+                  variant="secondary"
+                  onPress={() => setConfirming(true)}
+                />
               </View>
             </>
           )}
         </View>
       </ScrollView>
+      <ConfirmDialog
+        visible={confirming}
+        title="¿Eliminar este viaje?"
+        message="Se borran su maleta y la planificación de cada día. Tus prendas no se tocan."
+        confirmLabel="Eliminar"
+        destructive
+        isBusy={remove.isPending}
+        error={remove.isError ? 'No se pudo eliminar. Inténtalo de nuevo.' : null}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => remove.mutate(id, { onSuccess: back })}
+      />
     </View>
   );
 }

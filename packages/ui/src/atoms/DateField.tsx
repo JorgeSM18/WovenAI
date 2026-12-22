@@ -32,7 +32,7 @@ export function DateField({ label, value, onChange, minDate }: DateFieldProps) {
         onPress={() => setOpen(true)}
         className="min-h-touch-target-min flex-row items-center justify-between border-b border-outline-variant"
       >
-        <Text variant="body-lg" className={display ? 'text-on-surface' : 'text-outline'}>
+        <Text variant="body-lg" className={display ? 'text-on-surface' : 'text-on-surface-variant'}>
           {display || 'Elige una fecha'}
         </Text>
         <Icon name="calendar-month-outline" size={22} className="text-on-surface-variant" />

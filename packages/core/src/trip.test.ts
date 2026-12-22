@@ -5,6 +5,7 @@ import {
   formatForecast,
   formatTripDay,
   formatTripRange,
+  tripStatus,
   validateTripDraft,
 } from './trip';
 
@@ -67,5 +68,23 @@ describe('trip formatting', () => {
     expect(formatForecast({ temp_c: null, condition: 'Sol' })).toBe('Sol');
     expect(formatForecast({ temp_c: null, condition: null })).toBeNull();
     expect(formatForecast(undefined)).toBeNull();
+  });
+});
+
+describe('tripStatus and units', () => {
+  it('derives the status from the dates, both ends included', () => {
+    expect(tripStatus('2026-10-12', '2026-10-15', '2026-10-11')).toBe('upcoming');
+    expect(tripStatus('2026-10-12', '2026-10-15', '2026-10-12')).toBe('active');
+    expect(tripStatus('2026-10-12', '2026-10-15', '2026-10-15')).toBe('active');
+    expect(tripStatus('2026-10-12', '2026-10-15', '2026-10-16')).toBe('past');
+  });
+
+  it('formats the forecast in the chosen units', () => {
+    expect(formatForecast({ temp_c: 20, condition: null }, 'imperial')).toBe('68°F');
+  });
+
+  it('rejects trips that are too long', () => {
+    const draft = { destination: 'Lima', startDate: '2026-01-01', endDate: '2026-12-31' };
+    expect(validateTripDraft(draft)).toMatch(/60 días/);
   });
 });

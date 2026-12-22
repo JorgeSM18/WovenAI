@@ -9,6 +9,8 @@ export type GarmentCardProps = {
   name: string;
   /** Optional category eyebrow shown above the name (editorial label). */
   category?: string;
+  /** Dense grid: square image and only the name. */
+  compact?: boolean;
   /** Signed thumbnail URL; a placeholder shows while absent. */
   imageUri?: string | null;
   isFavorite?: boolean;
@@ -20,6 +22,7 @@ export type GarmentCardProps = {
 export function GarmentCard({
   name,
   category,
+  compact = false,
   imageUri,
   isFavorite,
   onPress,
@@ -28,13 +31,19 @@ export function GarmentCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={category ? `${name}, ${category}` : name}
+      accessibilityLabel={[name, category, isFavorite && 'favorita'].filter(Boolean).join(', ')}
       onPress={onPress}
       className={cn('gap-xs active:opacity-70', className)}
     >
-      <View className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-garment-backdrop">
+      <View
+        className={cn(
+          'w-full overflow-hidden rounded-lg bg-garment-backdrop',
+          compact ? 'aspect-square' : 'aspect-[3/4]',
+        )}
+      >
         {imageUri ? (
           <Image
+            accessibilityLabel="" // decorative: the name is next to it
             source={{ uri: imageUri }}
             contentFit="contain"
             cachePolicy="memory-disk"
@@ -48,7 +57,7 @@ export function GarmentCard({
         ) : null}
       </View>
       <View className="gap-base">
-        {category ? (
+        {category && !compact ? (
           <Text variant="label-caps" className="text-on-surface-variant" numberOfLines={1}>
             {category}
           </Text>

@@ -15,6 +15,8 @@ export type Profile = {
   theme: ThemePreference;
   units: UnitsPreference;
   language: string;
+  /** City typed by the user for the weather of "El look de hoy". */
+  homeCity: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -30,5 +32,6 @@ export type ProfileUpdate = Partial<
     | 'theme'
     | 'units'
     | 'language'
+    | 'homeCity'
   >
 >;
