@@ -1,5 +1,7 @@
-import { useAuth, usePendingCutouts } from '@woven/data';
+import { useAuth, useNeedsOnboarding, useOrphanCleanup, usePendingImageWork } from '@woven/data';
+import { usePhotoQueue } from '@woven/store';
 import { BottomNavBar, Icon, IconButton, MAIN_NAV_ITEMS, TopNavBar } from '@woven/ui';
+import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -11,24 +13,49 @@ const DETAIL_TAB: Record<string, string> = {
   outfit: 'outfits',
   trip: 'trips',
   studio: 'outfits',
+  collection: 'inventory',
+  onboarding: 'home',
 };
 
 // ponytail: fixed breakpoint; the tablet breakpoint is still an open decision (TAD §12).
 const TOP_NAV_MIN_WIDTH = 768;
 
+// Where a new user can be before having a garment.
+const FIRST_STEPS = ['/onboarding', '/garment/new'];
+
 /** Authenticated shell: auth gate + navigation (top nav on wide screens, bottom
  *  nav on phones, as in docs/ARCHITECTURE/05 §5.6) around a centered column. */
 export function AppLayout() {
-  const { isAuthenticated, isLoading, session } = useAuth();
-  // Finishes cutouts left pending (rembg was down, the tab was closed…).
-  usePendingCutouts(session?.user.id ?? '');
+  const { isAuthenticated, isLoading, isRecovering, session } = useAuth();
+  const userId = session?.user.id ?? '';
+  // Finishes cutouts left pending (the service was down, the tab was closed…).
+  usePendingImageWork(userId);
+  useOrphanCleanup(userId);
+  // Photos not reviewed yet live only in this tab: warn before losing them.
+  const hasPhotos = usePhotoQueue((state) => state.items.length > 0);
+  useEffect(() => {
+    if (!hasPhotos) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasPhotos]);
   const location = useLocation();
   const navigate = useNavigate();
   const { width } = useWindowDimensions();
 
+  // After signing out, whoever enters next starts at Home, not at the last page seen.
+  const [hadSession, setHadSession] = useState(false);
+  if (isAuthenticated && !hadSession) setHadSession(true);
+  const needsOnboarding = useNeedsOnboarding(userId);
+
   if (isLoading) return null;
+  if (isRecovering) return <Navigate to="/login" replace />;
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={hadSession ? null : { from: location.pathname }} />;
+  }
+
+  if (needsOnboarding && !FIRST_STEPS.includes(location.pathname)) {
+    return <Navigate to="/onboarding" replace />;
   }
 
   const segment = location.pathname.split('/')[1] || 'home';

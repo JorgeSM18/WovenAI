@@ -41,9 +41,16 @@
 }
 
 html,
-body,
-#root {
+body {
   height: 100%;
+}
+
+/* The app fills the window and each screen scrolls inside it: the navigation stays put
+ * and lists only render what is visible. */
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
 }
 
 body {

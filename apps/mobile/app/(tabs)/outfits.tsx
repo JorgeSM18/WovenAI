@@ -1,4 +1,5 @@
 import { useOutfits } from '@woven/data';
+import { useStudioDraft } from '@woven/store';
 import {
   AppHeader,
   Button,
@@ -15,11 +16,15 @@ import { router } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 
 import { ProfileHeaderButton } from '../../src/components/ProfileHeaderButton';
-import { useAuth } from '../../src/providers/AuthProvider';
+import { useUserId } from '../../src/providers/useUserId';
+
+const openStudio = () => {
+  useStudioDraft.getState().startNew();
+  router.push('/studio');
+};
 
 export default function OutfitsScreen() {
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
+  const userId = useUserId();
   const outfits = useOutfits(userId);
   const items = outfits.data ?? [];
   const isEmpty = outfits.isSuccess && items.length === 0;
@@ -49,7 +54,7 @@ export default function OutfitsScreen() {
         <EmptyStateTemplate
           title="Aún no tienes looks"
           description="Combina tus prendas en el Estudio y guarda tu primer look."
-          action={<Button label="Crear un look" onPress={() => router.push('/studio')} />}
+          action={<Button label="Crear un look" onPress={openStudio} />}
         />
       ) : (
         <FlashList
@@ -64,7 +69,8 @@ export default function OutfitsScreen() {
             <View className="p-xs" style={{ flex: 1 / columns }}>
               <OutfitCard
                 name={item.name}
-                previewUrls={item.previewUrls}
+                items={item.items}
+                score={item.matchScore}
                 onPress={() => router.push(`/outfit/${item.id}`)}
               />
             </View>
@@ -76,7 +82,7 @@ export default function OutfitsScreen() {
         <Fab
           icon={<Icon name="plus" size={24} className="text-on-primary" />}
           accessibilityLabel="Crear look"
-          onPress={() => router.push('/studio')}
+          onPress={openStudio}
         />
       </View>
     </View>

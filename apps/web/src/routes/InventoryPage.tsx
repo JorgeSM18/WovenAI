@@ -1,56 +1,64 @@
-import { categoryLabel, matchesWardrobeQuery } from '@woven/core';
-import { useAuth, useGarments } from '@woven/data';
+import { wardrobeColumns, wardrobeRows } from '@woven/core';
+import { useWardrobeView } from '@woven/data';
 import {
   Button,
   EmptyStateTemplate,
   ErrorState,
-  GarmentCard,
-  SearchBar,
+  InsightBanner,
   ListSkeleton,
+  NoMatches,
   Text,
-  ViewModeToggle,
+  WardrobeControls,
+  WardrobeRow,
 } from '@woven/ui';
-import { useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { FlatList, useWindowDimensions, View } from 'react-native';
 
-const VIEW_MODES = [
-  { value: 'editorial', label: 'Editorial' },
-  { value: 'compacto', label: 'Compacto' },
-];
+import { useUserId } from '../features/useUserId';
 
 // Must match AppLayout's centered column (max-w-5xl) and page padding (p-md).
 const MAX_CONTENT_WIDTH = 1024;
 const PAGE_PADDING = 32;
 
-/** Web wardrobe (Armario): the user's garments in a responsive grid, with search
- *  and editorial/compact density — the mobile Inventory screen on a wider canvas. */
+/** Web wardrobe (Armario): search, collections, filters and three densities. */
 export function InventoryPage() {
-  const { session } = useAuth();
+  const userId = useUserId();
   const navigate = useNavigate();
-  const addGarment = () => {
-    void navigate('/garment/new');
-  };
-  const garments = useGarments(session?.user.id ?? '');
+  const view = useWardrobeView(userId);
+  const { garments, matches, related, density, collections, collection } = view;
   const items = garments.data ?? [];
 
-  const [query, setQuery] = useState('');
-  const [mode, setMode] = useState('editorial');
-  const filtered = items.filter((item) => matchesWardrobeQuery(item, query));
-
   const { width } = useWindowDimensions();
-  const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - PAGE_PADDING * 2;
-  // Editorial = fewer, larger cards; compact = denser grid. Both adapt to width.
-  const columns = Math.max(
-    mode === 'compacto' ? 2 : 1,
-    Math.floor(contentWidth / (mode === 'compacto' ? 180 : 300)),
+  const columns = wardrobeColumns(Math.min(width, MAX_CONTENT_WIDTH) - PAGE_PADDING * 2, density);
+  const rows = useMemo(
+    () => wardrobeRows(matches, related, density, columns),
+    [matches, related, density, columns],
   );
+  const open = useCallback((id: string) => void navigate(`/garment/${id}`), [navigate]);
+  const addGarment = () => void navigate('/garment/new');
+  const proposal = collections.suggested[0];
+
+  if (garments.isError) {
+    return (
+      <ErrorState title="No pudimos cargar tu armario" onRetry={() => void garments.refetch()} />
+    );
+  }
+  if (garments.isSuccess && items.length === 0) {
+    return (
+      <EmptyStateTemplate
+        title="Tu armario está vacío"
+        description="Sube la foto de una prenda para empezar."
+        action={<Button label="Añadir prendas" onPress={addGarment} />}
+      />
+    );
+  }
 
   const header = (
-    <View className="gap-md">
-      <View className="flex-row items-end justify-between gap-md">
-        <View className="flex-1 gap-base">
-          <Text variant="headline-lg-mobile" className="text-on-surface">
+    <View className="gap-md pb-sm">
+      <View className="flex-row flex-wrap items-end justify-between gap-md">
+        <View className="gap-base">
+          <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
             Tu inventario
           </Text>
           {garments.isSuccess ? (
@@ -59,69 +67,64 @@ export function InventoryPage() {
             </Text>
           ) : null}
         </View>
-        <Button label="Añadir prenda" onPress={addGarment} />
+        <Button label="Añadir prendas" onPress={addGarment} />
       </View>
-      {items.length > 0 ? (
-        <>
-          <SearchBar placeholder="Busca en tu armario…" value={query} onChangeText={setQuery} />
-          <ViewModeToggle options={VIEW_MODES} value={mode} onChange={setMode} />
-        </>
+      <WardrobeControls
+        query={view.query}
+        onQueryChange={view.setQuery}
+        isSearching={view.isSearching}
+        density={density}
+        onDensityChange={view.setDensity}
+        collections={collections.collections}
+        collectionId={collection?.id ?? null}
+        onSelectCollection={view.setCollectionId}
+        onNewCollection={() => void navigate('/collection/new')}
+        onEditCollection={(id) => void navigate(`/collection/${id}`)}
+        filter={view.filter}
+        onFilterChange={view.setFilter}
+        categoryNames={[...new Set(items.map((item) => item.categoryName))]}
+        colorNames={[...new Set(items.map((item) => item.colorName))]}
+      />
+      {proposal && !collection && !view.query ? (
+        <InsightBanner
+          text={`Tienes ${proposal.garmentIds.length} prendas para una colección «${proposal.name}».`}
+          actionLabel="Crear colección"
+          isBusy={collections.isSaving}
+          onAction={() =>
+            collections.save(null, { ...proposal, isSuggested: true }, view.setCollectionId)
+          }
+        />
+      ) : null}
+      {collections.error ? (
+        <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+          {collections.error}
+        </Text>
       ) : null}
     </View>
   );
 
-  if (garments.isPending) {
-    return (
-      <View className="gap-md p-md">
-        {header}
-        <ListSkeleton variant="garments" />
-      </View>
-    );
-  }
-
-  if (garments.isError) {
-    return (
-      <ErrorState title="No pudimos cargar tu armario" onRetry={() => void garments.refetch()} />
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <EmptyStateTemplate
-        title="Tu armario está vacío"
-        description="Sube la foto de una prenda para empezar."
-        action={<Button label="Añadir prenda" onPress={addGarment} />}
-      />
-    );
-  }
-
   return (
     <FlatList
-      // Re-mount on column change: FlatList can't change numColumns on the fly.
-      key={columns}
-      data={filtered}
-      numColumns={columns}
-      keyExtractor={(item) => item.id}
+      data={rows}
+      keyExtractor={(row) => row.key}
       contentContainerClassName="gap-sm p-md"
-      columnWrapperClassName={columns > 1 ? 'gap-sm' : undefined}
-      ListHeaderComponent={<View className="pb-sm">{header}</View>}
+      ListHeaderComponent={header}
       ListEmptyComponent={
-        <Text variant="body-md" className="text-on-surface-variant">
-          Ninguna prenda coincide con «{query.trim()}».
-        </Text>
+        garments.isPending || view.isSearching ? (
+          <ListSkeleton variant="garments" />
+        ) : (
+          <NoMatches
+            text={
+              collection && collection.garmentIds.length === 0
+                ? 'Esta colección está vacía. Edítala para añadir prendas.'
+                : 'Ninguna prenda coincide con lo que buscas.'
+            }
+            onClear={view.clear}
+          />
+        )
       }
       renderItem={({ item }) => (
-        <View style={{ flex: 1 / columns }}>
-          <GarmentCard
-            name={item.name}
-            category={item.categoryName && categoryLabel(item.categoryName)}
-            imageUri={item.thumbnailUrl}
-            isFavorite={item.isFavorite}
-            onPress={() => {
-              void navigate(`/garment/${item.id}`);
-            }}
-          />
-        </View>
+        <WardrobeRow row={item} columns={columns} density={density} onOpen={open} />
       )}
     />
   );

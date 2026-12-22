@@ -1,10 +1,14 @@
+import { wardrobeWhispers } from '@woven/core';
 import {
+  useAddStylePreference,
   useAuth,
   useDeleteAccount,
   useEnsureUsername,
-  useGarmentCount,
+  useGarments,
   useImageUrl,
   useProfile,
+  useRemoveStylePreference,
+  useStylePreferences,
   useUpdateProfile,
   useUploadImage,
 } from '@woven/data';
@@ -15,15 +19,17 @@ import {
   ProfileEditForm,
   ProfileIdentity,
   StatCard,
+  StylePreferencesPicker,
   Text,
   useTheme,
+  WardrobeWhispers,
 } from '@woven/ui';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { authService } from '../auth/client';
-import { pickImageForUpload } from '../features/pickImage';
+import { pickPhotos, toDraftPhoto } from '../features/photos';
 
 // Two columns (identity | settings) from this width, like the top nav.
 const WIDE_MIN_WIDTH = 768;
@@ -50,7 +56,11 @@ export function ProfilePage() {
   const update = useUpdateProfile(userId);
   const upload = useUploadImage();
   const removeAccount = useDeleteAccount();
-  const garmentCount = useGarmentCount(userId);
+  const garments = useGarments(userId);
+  const styles = useStylePreferences(userId);
+  const addStyle = useAddStylePreference(userId);
+  const removeStyle = useRemoveStylePreference(userId);
+  const whispers = useMemo(() => wardrobeWhispers(garments.data ?? []), [garments.data]);
   const avatar = useImageUrl(profile.data?.avatarAssetId ?? null);
   const { mode, setMode } = useTheme();
   const wide = useWindowDimensions().width >= WIDE_MIN_WIDTH;
@@ -63,15 +73,20 @@ export function ProfilePage() {
   const changeAvatar = async () => {
     setAvatarError(null);
     try {
-      const image = await pickImageForUpload();
-      if (!image) return;
-      const uploaded = await upload.mutateAsync({ userId, type: 'avatar', ...image });
+      const { photos, errors } = await pickPhotos(userId, { multiple: false });
+      if (errors[0]) setAvatarError(errors[0]);
+      if (!photos[0]) return;
+      const { readBytes, ...meta } = toDraftPhoto(photos[0]);
+      const uploaded = await upload.mutateAsync({
+        ...meta,
+        userId,
+        type: 'avatar',
+        bytes: await readBytes(),
+      });
       await update.mutateAsync({ avatarAssetId: uploaded.id });
     } catch (err) {
       console.error('[profile] avatar update failed', err);
-      setAvatarError(
-        `No se pudo actualizar el avatar: ${err instanceof Error ? err.message : 'error desconocido'}`,
-      );
+      setAvatarError('No se pudo actualizar el avatar. Inténtalo de nuevo.');
     }
   };
 
@@ -104,8 +119,9 @@ export function ProfilePage() {
       />
       <StatCard
         label="Prendas totales"
-        value={garmentCount.isSuccess ? String(garmentCount.data) : '—'}
+        value={garments.isSuccess ? String(garments.data.length) : '—'}
       />
+      <WardrobeWhispers whispers={whispers} />
       <Button
         label="Cerrar sesión"
         variant="secondary"
@@ -121,12 +137,25 @@ export function ProfilePage() {
       <Section title="Editar perfil">
         <ProfileEditForm
           initialUsername={profile.data?.displayName}
-          onSave={async (username, password) => {
-            if (username !== profile.data?.displayName) {
-              await update.mutateAsync({ displayName: username });
-            }
+          initialCity={profile.data?.homeCity}
+          onSave={async ({ username, homeCity, password }) => {
+            await update.mutateAsync({ displayName: username, homeCity });
             if (password) await authService.updatePassword(password);
           }}
+        />
+      </Section>
+
+      <Section title="Tu estilo">
+        <StylePreferencesPicker
+          tags={styles.data ?? []}
+          isBusy={!styles.isSuccess}
+          error={
+            addStyle.isError || removeStyle.isError
+              ? 'No se pudo guardar. Inténtalo de nuevo.'
+              : null
+          }
+          onAdd={(tag) => addStyle.mutate(tag)}
+          onRemove={(id) => removeStyle.mutate(id)}
         />
       </Section>
 

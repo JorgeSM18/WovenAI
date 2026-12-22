@@ -5,11 +5,7 @@ import { ScrollView, View } from 'react-native';
 import { authService } from '../src/auth/client';
 import { useAuth } from '../src/providers/AuthProvider';
 
-/**
- * Minimal email + password auth (T-0308). Functional stub so the app is testable;
- * the designed auth UI is still PD-01. Email confirmation should be off on the
- * project so sign-up returns a session immediately.
- */
+/** Email + password auth (T-0308): sign in, sign up and password recovery. */
 export default function LoginScreen() {
   const { isAuthenticated } = useAuth();
 
@@ -28,6 +24,8 @@ export default function LoginScreen() {
             await authService.signIn(email, password);
           }}
           onSignUp={async (email, password) => !(await authService.signUp(email, password))}
+          // The link opens the web app, where the new password is chosen.
+          onForgotPassword={(email) => authService.requestPasswordReset(email)}
         />
       </View>
     </ScrollView>

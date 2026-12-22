@@ -1,8 +1,12 @@
+import { wardrobeWhispers } from '@woven/core';
 import {
+  useAddStylePreference,
   useEnsureUsername,
+  useGarments,
   useImageUrl,
-  useGarmentCount,
   useProfile,
+  useRemoveStylePreference,
+  useStylePreferences,
   useUpdateProfile,
   useUploadImage,
 } from '@woven/data';
@@ -12,24 +16,28 @@ import {
   ProfileIdentity,
   SettingRow,
   StatCard,
+  StylePreferencesPicker,
   TabScreenTemplate,
   Text,
+  WardrobeWhispers,
 } from '@woven/ui';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { authService } from '../../src/auth/client';
-import { processForUpload } from '../../src/features/capture/processImage';
-import { readImageBytes } from '../../src/features/capture/readImageBytes';
-import { useAuth } from '../../src/providers/AuthProvider';
+import { readyToUpload } from '../../src/features/capture/photoFiles';
+import { useUserId } from '../../src/providers/useUserId';
 
 export default function ProfileScreen() {
-  const { session } = useAuth();
-  const userId = session?.user.id ?? '';
+  const userId = useUserId();
   const profile = useProfile(userId);
-  const garmentCount = useGarmentCount(userId);
+  const garments = useGarments(userId);
+  const styles = useStylePreferences(userId);
+  const addStyle = useAddStylePreference(userId);
+  const removeStyle = useRemoveStylePreference(userId);
+  const whispers = useMemo(() => wardrobeWhispers(garments.data ?? []), [garments.data]);
   const update = useUpdateProfile(userId);
   const upload = useUploadImage();
   const avatar = useImageUrl(profile.data?.avatarAssetId ?? null);
@@ -52,26 +60,15 @@ export default function ProfileScreen() {
       if (result.canceled) return;
       const asset = result.assets[0];
       if (!asset) return;
-      const processed = await processForUpload({
-        uri: asset.uri,
-        width: asset.width,
-        height: asset.height,
-      });
-      const bytes = await readImageBytes(processed.uri);
       const uploaded = await upload.mutateAsync({
+        ...(await readyToUpload(asset)),
         userId,
-        bytes,
         type: 'avatar',
-        mime: processed.mime,
-        width: processed.width,
-        height: processed.height,
       });
       update.mutate({ avatarAssetId: uploaded.id });
     } catch (err) {
       console.error('[profile] avatar update failed', err);
-      setAvatarError(
-        `No se pudo actualizar el avatar: ${err instanceof Error ? err.message : 'error desconocido'}`,
-      );
+      setAvatarError('No se pudo actualizar el avatar. Inténtalo de nuevo.');
     }
   };
 
@@ -85,7 +82,7 @@ export default function ProfileScreen() {
           isUploading={upload.isPending}
           error={
             avatarError ??
-            (profile.isError ? 'No pudimos cargar tu perfil. Desliza para reintentar.' : null)
+            (profile.isError ? 'No pudimos cargar tu perfil. Vuelve a abrir esta pantalla.' : null)
           }
           onChangeAvatar={() => {
             void pickAvatar();
@@ -101,8 +98,26 @@ export default function ProfileScreen() {
 
       <StatCard
         label="Prendas totales"
-        value={garmentCount.isSuccess ? String(garmentCount.data) : '—'}
+        value={garments.isSuccess ? String(garments.data.length) : '—'}
       />
+      <WardrobeWhispers whispers={whispers} />
+
+      <View className="gap-sm">
+        <Text variant="label-caps" className="text-on-surface-variant" accessibilityRole="header">
+          Tu estilo
+        </Text>
+        <StylePreferencesPicker
+          tags={styles.data ?? []}
+          isBusy={!styles.isSuccess}
+          error={
+            addStyle.isError || removeStyle.isError
+              ? 'No se pudo guardar. Inténtalo de nuevo.'
+              : null
+          }
+          onAdd={(tag) => addStyle.mutate(tag)}
+          onRemove={(id) => removeStyle.mutate(id)}
+        />
+      </View>
 
       {/* App settings */}
       <View className="gap-xs">
@@ -111,7 +126,7 @@ export default function ProfileScreen() {
         </Text>
         <SettingRow
           title="Ajustes"
-          subtitle="Apariencia, unidades e idioma"
+          subtitle="Apariencia y unidades"
           onPress={() => router.push('/settings')}
         />
       </View>

@@ -3,7 +3,7 @@
     "name": "Woven",
     "slug": "woven",
     "scheme": "woven",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -21,6 +21,12 @@
         "expo-camera",
         {
           "cameraPermission": "Woven usa la cámara para fotografiar tus prendas."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Woven accede a las fotos que elijas para añadir tus prendas."
         }
       ],
       "expo-image",
