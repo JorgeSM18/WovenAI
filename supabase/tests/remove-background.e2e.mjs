@@ -1,6 +1,7 @@
 // Prueba real (sin mocks) del flujo de imágenes de una prenda contra una pila
-// Supabase en marcha + el servicio rembg: subir foto → quitar fondo → guardar
-// prenda → recuperar → reintentar → borrar. Sin dependencias (solo fetch).
+// Supabase en marcha + el servicio de visión (services/rembg): subir foto → quitar
+// fondo → clasificar → guardar prenda → buscar → tiempo → borrar → limpiar huérfanas.
+// Sin dependencias (solo fetch).
 //
 //   SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=… \
 //     node supabase/tests/remove-background.e2e.mjs foto.jpg
@@ -40,11 +41,9 @@ async function call(path, { method = 'GET', body, headers = {}, raw = false } = 
 }
 const rest = (path, options) =>
   call(`/rest/v1/${path}`, { headers: { Prefer: 'return=representation' }, ...options });
-const removeBackground = (imageAssetId) =>
-  call('/functions/v1/remove-background', {
-    method: 'POST',
-    body: { image_asset_id: imageAssetId },
-  });
+const edge = (name, body) => call(`/functions/v1/${name}`, { method: 'POST', body });
+const rpc = (name, body) => call(`/rest/v1/rpc/${name}`, { method: 'POST', body });
+const removeBackground = (id) => edge('remove-background', { image_asset_id: id });
 const step = (label) => console.log(`✓ ${label}`);
 
 // 1 · Usuario desechable.
@@ -84,7 +83,7 @@ try {
 
   const [processed] = await rest(`image_asset?id=eq.${processedId}&select=*`);
   assert.equal(processed.type, 'processed');
-  assert.equal(processed.mime, 'image/png');
+  assert.equal(processed.mime, 'image/webp');
   assert.notEqual(
     processed.storage_path,
     original.storage_path,
@@ -92,13 +91,13 @@ try {
   );
   const download = (asset) =>
     call(`/storage/v1/object/authenticated/${asset.storage_path}`, { raw: true });
-  const png = new Uint8Array(await (await download(processed)).arrayBuffer());
-  assert.deepEqual([...png.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'es un PNG');
-  assert.equal(png[25], 6, 'PNG con canal alfa (RGBA)');
-  assert.equal(png.byteLength, processed.bytes);
-  step(
-    `recorte guardado: PNG RGBA ${processed.width}×${processed.height}, ${png.byteLength} bytes`,
-  );
+  const webp = Buffer.from(await (await download(processed)).arrayBuffer());
+  assert.equal(webp.toString('latin1', 0, 4) + webp.toString('latin1', 8, 12), 'RIFFWEBP');
+  assert.equal(webp.toString('latin1', 12, 16), 'VP8X');
+  assert(webp[20] & 0x10, 'WebP con canal alfa');
+  assert.equal(webp.byteLength, processed.bytes);
+  assert.equal((await download({ storage_path: processed.thumb_path })).status, 200, 'miniatura');
+  step(`recorte guardado: ${processed.width}×${processed.height}, ${webp.byteLength} bytes`);
 
   // 4 · Reintentar no duplica ni filas ni ficheros.
   assert.equal((await removeBackground(original.id)).processed_image_id, processedId);
@@ -106,6 +105,11 @@ try {
   const assets = await rest('image_asset?select=id,type');
   assert.equal(assets.length, 2, 'una original + un recorte');
   step('reintento idempotente (sin duplicados)');
+
+  // 4b · Atributos: de la foto y del recorte (que añade el color).
+  const classification = await edge('classify-garment', { image_asset_id: processedId });
+  assert(classification.categoryName && classification.colorName, 'categoría y color');
+  step(`clasificada: ${JSON.stringify(classification)}`);
 
   // 5 · Guardar la prenda con ambas referencias y recuperarla.
   const [category] = await rest('category?select=id&limit=1');
@@ -130,13 +134,28 @@ try {
   assert.equal((await download(processed)).status, 200, 'el recorte sigue en Storage');
   step('prenda guardada: conserva original y recorte');
 
-  // 6 · Borrado lógico: la prenda desaparece de las listas, las imágenes se conservan.
-  await call('/rest/v1/rpc/soft_delete_garment', { method: 'POST', body: { g: garment.id } });
-  assert.equal((await rest(`garment?id=eq.${garment.id}&deleted_at=is.null&select=id`)).length, 0);
-  assert.equal((await download(processed)).status, 200);
-  step('prenda eliminada (borrado lógico)');
+  // 6 · Búsqueda por significado, con lo que se ha reconocido en la foto (una palabra
+  // genérica como «ropa» no se parece a ninguna prenda en concreto).
+  await edge('embed-garment', { garment_id: garment.id });
+  const { results } = await edge('search-garments', { query: classification.item });
+  assert.deepEqual(
+    results.map((match) => match.id),
+    [garment.id],
+  );
+  step('encontrada por búsqueda semántica');
 
-  // 7 · Una imagen ajena o inexistente se rechaza.
+  // 7 · El tiempo de hoy en una ciudad (Open-Meteo, sin clave).
+  const { snapshots: weather } = await edge('get-weather', { city: 'Lisboa' });
+  assert.equal(typeof weather[0].temp_c, 'number');
+  step(`tiempo en Lisboa: ${weather[0].temp_c} °C, ${weather[0].condition}`);
+
+  // 8 · Borrar la prenda deja sus imágenes huérfanas, y así se identifican.
+  const unused = await rpc('delete_garment', { g: garment.id });
+  assert.deepEqual(unused.sort(), [original.id, processedId].sort());
+  assert.equal((await rest(`garment?id=eq.${garment.id}&deleted_at=is.null&select=id`)).length, 0);
+  step('prenda eliminada');
+
+  // 9 · Una imagen ajena o inexistente se rechaza.
   await assert.rejects(removeBackground(randomUUID()), /image_not_found/);
   step('imagen inexistente rechazada');
 } finally {

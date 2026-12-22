@@ -1,93 +1,40 @@
-// T-0904 · Edge Function: embed a garment's text (name + category + color +
-// season) with Nomic Embed Text v1.5 (768d) and store it in garment.embedding.
-// Only garment *metadata* is sent to the embedding service — never the photo
-// (ADR-016). The provider sits behind EMBED_URL. Runs on Supabase Edge (Deno).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+// T-0904 · Edge Function: index a garment for semantic and visual search. Embeds its
+// cutout with our own vision service (FashionSigLIP, 768d) and stores it in
+// garment.embedding. Text queries share the same space (see search-garments).
 import { z } from 'npm:zod@3';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  // supabase-js also sends apikey + x-client-info; browsers reject the call otherwise.
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+import { HttpError, serveJson } from '../_shared/http.ts';
+import {
+  analysisSchema,
+  callVision,
+  downloadImage,
+  takeQuota,
+  toVector,
+} from '../_shared/vision.ts';
 
-const bodySchema = z.object({ garment_id: z.string().uuid() });
-// The embedding service returns a single 768-float vector for the given text.
-const embedSchema = z.object({ embedding: z.array(z.number()).length(768) });
-
-function json(payload: unknown, status: number): Response {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
-
-/** Nomic prefixes stored documents with `search_document:` (queries use
- *  `search_query:`) so both share an embedding space. */
-async function embed(url: string, text: string): Promise<number[]> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ input: `search_document: ${text}`, task_type: 'search_document' }),
-  });
-  if (!res.ok) throw new Error('embed_failed');
-  return embedSchema.parse(await res.json()).embedding;
-}
-
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
-
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'missing_authorization' }, 401);
-
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  const embedUrl = Deno.env.get('EMBED_URL');
-  if (!url || !anonKey) return json({ error: 'server_misconfigured' }, 500);
-  if (!embedUrl) return json({ error: 'embed_not_configured' }, 500);
-
-  let body: z.infer<typeof bodySchema>;
-  try {
-    body = bodySchema.parse(await req.json());
-  } catch {
-    return json({ error: 'invalid_body' }, 400);
-  }
-
-  // User-scoped client: RLS restricts the garment (and its update) to the caller.
-  const client = createClient(url, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-
-  const { data: garment, error } = await client
+serveJson(z.object({ garment_id: z.string().uuid() }), async (body, caller) => {
+  const { client } = caller;
+  const { data: garment } = await client
     .from('garment')
-    .select('name, season, category_id, primary_color_id')
+    .select('original_image_id, processed_image_id')
     .eq('id', body.garment_id)
-    .single();
-  if (error || !garment) return json({ error: 'garment_not_found' }, 404);
+    .maybeSingle();
+  if (!garment) throw new HttpError(404, 'garment_not_found');
+  const imageId = garment.processed_image_id ?? garment.original_image_id;
+  const { data: asset } = await client
+    .from('image_asset')
+    .select('storage_path')
+    .eq('id', imageId)
+    .maybeSingle();
+  if (!asset) throw new HttpError(404, 'image_not_found');
 
-  const [category, color] = await Promise.all([
-    client.from('category').select('name').eq('id', garment.category_id).single(),
-    client.from('color').select('name').eq('id', garment.primary_color_id).single(),
-  ]);
-
-  const text = [garment.name, category.data?.name, color.data?.name, garment.season]
-    .filter(Boolean)
-    .join(', ');
-
-  let vector: number[];
-  try {
-    vector = await embed(embedUrl, text);
-  } catch {
-    return json({ error: 'embed_failed' }, 502);
-  }
-
-  const { error: updateError } = await client
+  await takeQuota(caller, 'analyze');
+  const image = await downloadImage(caller, asset.storage_path);
+  const { embedding } = await callVision('/analyze', image, analysisSchema);
+  const { error } = await client
     .from('garment')
-    .update({ embedding: `[${vector.join(',')}]` })
+    .update({ embedding: toVector(embedding) })
     .eq('id', body.garment_id);
-  if (updateError) return json({ error: 'store_failed' }, 500);
-
-  return json({ garment_id: body.garment_id }, 200);
+  if (error) throw new HttpError(500, 'store_failed');
+  return { garment_id: body.garment_id };
 });

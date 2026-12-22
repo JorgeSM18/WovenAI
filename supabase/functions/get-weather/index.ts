@@ -1,19 +1,20 @@
-// T-0801 · Edge Function: weather for a trip's days (Open-Meteo, keyless).
-// Geocodes the trip destination, fetches the daily forecast for the date range,
-// and caches it in weather_snapshot (fresh for 3h). Runs on Supabase Edge (Deno).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+// T-0801 · Edge Function: weather for a trip's days, or for today in a city
+// (Open-Meteo, keyless). A trip's forecast is cached in weather_snapshot for 3 h.
+// Weather is a complement: any failure returns what is cached, or nothing.
 import { z } from 'npm:zod@3';
 
+import { HttpError, serveJson, type Caller } from '../_shared/http.ts';
+
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000;
+const TIMEOUT_MS = 8_000;
+// What the forecast API covers around today; asking for more fails the whole call.
+const DAYS_BACK = 60;
+const DAYS_AHEAD = 15;
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  // supabase-js also sends apikey + x-client-info; browsers reject the call otherwise.
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-const bodySchema = z.object({ trip_id: z.string().uuid() });
+const bodySchema = z.union([
+  z.object({ trip_id: z.string().uuid() }),
+  z.object({ city: z.string().trim().min(1).max(80) }),
+]);
 
 // WMO weather codes → short condition text (Spanish, shown as-is in the app).
 const CONDITIONS: Record<number, string> = {
@@ -38,90 +39,93 @@ const CONDITIONS: Record<number, string> = {
   95: 'Tormenta',
 };
 
-function json(payload: unknown, status: number): Response {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
-}
+const geoSchema = z.object({
+  results: z
+    .array(z.object({ name: z.string(), latitude: z.number(), longitude: z.number() }))
+    .optional(),
+});
+const forecastSchema = z.object({
+  daily: z.object({
+    time: z.array(z.string()),
+    temperature_2m_max: z.array(z.number().nullable()),
+    weather_code: z.array(z.number().nullable()),
+  }),
+});
 
 type Snapshot = { date: string; temp_c: number | null; condition: string | null; location: string };
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+async function getJson<S extends z.ZodTypeAny>(url: URL, schema: S): Promise<z.infer<S>> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${url.hostname} ${res.status}`);
+  return schema.parse(await res.json());
+}
 
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'missing_authorization' }, 401);
+async function forecast(place: string, range: Record<string, string>): Promise<Snapshot[]> {
+  const geoUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+  geoUrl.search = new URLSearchParams({ name: place, count: '1', language: 'es' }).toString();
+  const found = (await getJson(geoUrl, geoSchema)).results?.[0];
+  if (!found) return [];
 
-  const url = Deno.env.get('SUPABASE_URL');
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  if (!url || !anonKey) return json({ error: 'server_misconfigured' }, 500);
+  const url = new URL('https://api.open-meteo.com/v1/forecast');
+  url.search = new URLSearchParams({
+    latitude: String(found.latitude),
+    longitude: String(found.longitude),
+    daily: 'temperature_2m_max,weather_code',
+    timezone: 'auto',
+    ...range,
+  }).toString();
+  const { daily } = await getJson(url, forecastSchema);
+  return daily.time.map((date, i) => ({
+    date,
+    temp_c: daily.temperature_2m_max[i] ?? null,
+    condition: CONDITIONS[daily.weather_code[i] ?? -1] ?? null,
+    location: found.name,
+  }));
+}
 
-  let body: z.infer<typeof bodySchema>;
-  try {
-    body = bodySchema.parse(await req.json());
-  } catch {
-    return json({ error: 'invalid_body' }, 400);
-  }
+const dayFromNow = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
-  // User-scoped client: RLS restricts the trip + weather_snapshot to the caller.
-  const client = createClient(url, anonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
-
-  const { data: trip, error: tripError } = await client
+async function tripWeather({ client }: Caller, tripId: string): Promise<Snapshot[]> {
+  const { data: trip } = await client
     .from('trip')
     .select('destination, start_date, end_date')
-    .eq('id', body.trip_id)
-    .single();
-  if (tripError || !trip) return json({ error: 'trip_not_found' }, 404);
+    .eq('id', tripId)
+    .maybeSingle();
+  if (!trip) throw new HttpError(404, 'trip_not_found');
 
-  // Cache hit: recent snapshots for this trip.
-  const { data: cached } = await client
+  const { data } = await client
     .from('weather_snapshot')
     .select('date, temp_c, condition, location, fetched_at')
-    .eq('trip_id', body.trip_id)
+    .eq('trip_id', tripId)
     .order('date', { ascending: true });
-  if (cached && cached.length > 0) {
-    const fresh = cached.every(
-      (row) => Date.now() - new Date(row.fetched_at).getTime() < CACHE_TTL_MS,
-    );
-    if (fresh) return json({ snapshots: cached }, 200);
-  }
+  const cached = data ?? [];
+  const isFresh = (row: { fetched_at: string }) =>
+    Date.now() - Date.parse(row.fetched_at) < CACHE_TTL_MS;
+  if (cached.length > 0 && cached.every(isFresh)) return cached;
 
-  // Fallback: any failure returns whatever we have cached, never blocks the user.
+  const start = [trip.start_date, dayFromNow(-DAYS_BACK)].sort()[1];
+  const end = [trip.end_date, dayFromNow(DAYS_AHEAD)].sort()[0];
+  if (start > end) return cached; // too far away to have a forecast
   try {
-    const geo = await fetch(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(trip.destination)}&count=1`,
-    ).then((r) => r.json());
-    const place = geo?.results?.[0];
-    if (!place) return json({ snapshots: cached ?? [] }, 200);
-
-    const forecast = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +
-        `&daily=temperature_2m_max,weathercode&timezone=auto&start_date=${trip.start_date}&end_date=${trip.end_date}`,
-    ).then((r) => r.json());
-
-    const days: string[] = forecast?.daily?.time ?? [];
-    const temps: number[] = forecast?.daily?.temperature_2m_max ?? [];
-    const codes: number[] = forecast?.daily?.weathercode ?? [];
-    const snapshots: Snapshot[] = days.map((date, i) => ({
-      date,
-      temp_c: temps[i] ?? null,
-      condition: CONDITIONS[codes[i]] ?? null,
-      location: place.name,
-    }));
-
-    // Refresh the cache for this trip.
-    await client.from('weather_snapshot').delete().eq('trip_id', body.trip_id);
-    if (snapshots.length > 0) {
-      await client
-        .from('weather_snapshot')
-        .insert(snapshots.map((s) => ({ ...s, trip_id: body.trip_id })));
-    }
-    return json({ snapshots }, 200);
-  } catch {
-    return json({ snapshots: cached ?? [] }, 200);
+    const snapshots = await forecast(trip.destination, { start_date: start, end_date: end });
+    if (snapshots.length === 0) return cached;
+    await client.from('weather_snapshot').delete().eq('trip_id', tripId);
+    await client
+      .from('weather_snapshot')
+      .insert(snapshots.map((snapshot) => ({ ...snapshot, trip_id: tripId })));
+    return snapshots;
+  } catch (err) {
+    console.error('get-weather', err);
+    return cached;
   }
+}
+
+serveJson(bodySchema, async (body, caller) => {
+  if ('trip_id' in body) return { snapshots: await tripWeather(caller, body.trip_id) };
+  const snapshots = await forecast(body.city, { forecast_days: '1' }).catch((err: unknown) => {
+    console.error('get-weather', err);
+    return [];
+  });
+  return { snapshots };
 });
