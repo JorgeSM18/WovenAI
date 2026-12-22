@@ -1,80 +1,121 @@
-import { recommendOutfit } from '@woven/api';
-import { autoLayoutOutfit } from '@woven/core';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import {
+  autoLayoutOutfit,
+  localIsoDate,
+  reviewOutfit,
+  suggestOutfit,
+  type DayWeather,
+  type OutfitReview,
+} from '@woven/core';
+import { useMemo } from 'react';
 
-import { queryKeys } from '../queryKeys';
-import { useSupabaseClient } from '../supabaseContext';
-import { useSaveOutfit } from './useSaveOutfit';
+import { useTodayWeather } from '../ai/useAi';
+import type { WardrobeItem } from '../garment/garmentRepository';
+import { useGarments } from '../garment/useGarments';
+import { useProfile } from '../profile/useProfile';
+import { useStylePreferences } from '../stylePreference/useStylePreferences';
+import type { OutfitItemInput } from './outfitRepository';
+import { useOutfit, useSaveOutfit } from './useSaveOutfit';
 
-const HOUR = 60 * 60 * 1000;
-// Wait for the user to stop picking before asking the AI (one call, not one per click).
-const MATCH_DEBOUNCE_MS = 700;
+/** Look builder actions shared by mobile and web: the stylist's opinion of the picked
+ *  garments (computed on the device) and saving or updating the look. */
+export function useStudioActions(
+  userId: string,
+  items: Required<OutfitItemInput>[],
+  outfitId: string | null = null,
+) {
+  const save = useSaveOutfit();
+  const garments = useGarments(userId);
+  const wardrobe = garments.data;
+  const saved = useOutfit(outfitId ?? '');
 
-export type OutfitMatch =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'unavailable' }
-  | {
-      status: 'ready';
-      score: number;
-      verdict: string | null;
-      suggestions: string[];
-      conflicts: string[];
-    };
-
-/** AI opinion on a set of garments, requested automatically (debounced) once
- *  there are at least two. Cached per exact combination, so revisiting one costs
- *  no new AI call. Never throws: failures read as `unavailable`. */
-export function useOutfitMatch(garmentIds: string[]): OutfitMatch {
-  const client = useSupabaseClient();
-  const key = [...garmentIds].sort().join(',');
-  const [debouncedKey, setDebouncedKey] = useState(key);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedKey(key), MATCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [key]);
-
-  const ids = debouncedKey ? debouncedKey.split(',') : [];
-  const query = useQuery({
-    queryKey: queryKeys.outfitMatch(debouncedKey),
-    queryFn: () => recommendOutfit(client, ids),
-    enabled: ids.length >= 2,
-    staleTime: HOUR,
-    retry: 1,
+  // Garments deleted since they were picked are left out, unless the saved look keeps them.
+  const garmentById = new Map((wardrobe ?? []).map((garment) => [garment.id, garment]));
+  const savedById = new Map((saved.data?.items ?? []).map((item) => [item.garmentId, item]));
+  const canvas = items.flatMap((item) => {
+    const garment = garmentById.get(item.garmentId) ?? savedById.get(item.garmentId);
+    return garment ? [{ ...item, name: garment.name, thumbnailUrl: garment.thumbnailUrl }] : [];
   });
+  const ids = canvas.map((item) => item.garmentId).join(',');
 
-  if (garmentIds.length < 2) return { status: 'idle' };
-  if (key !== debouncedKey || query.isPending) return { status: 'loading' };
-  if (query.isError || query.data.matchScore == null) return { status: 'unavailable' };
+  const review = useMemo((): OutfitReview | null => {
+    const picked = new Set(ids.split(','));
+    const look = (wardrobe ?? []).filter((garment) => picked.has(garment.id));
+    return look.length >= 2 ? reviewOutfit(look, wardrobe ?? []) : null;
+  }, [wardrobe, ids]);
+
   return {
-    status: 'ready',
-    score: query.data.matchScore,
-    verdict: query.data.verdict,
-    suggestions: query.data.suggestions,
-    conflicts: query.data.conflicts,
+    review,
+    /** The look with what the canvas needs to draw it. */
+    canvas,
+    /** The wardrobe to pick from. */
+    garments,
+    /** Saves the look; calls `onSaved` with its id once persisted. */
+    saveOutfit: (name: string, onSaved: (id: string) => void) => {
+      if (canvas.length === 0) return;
+      save.mutate(
+        {
+          id: outfitId,
+          input: { name: name.trim() || 'Look', matchScore: review?.score ?? null, items: canvas },
+        },
+        { onSuccess: onSaved },
+      );
+    },
+    isSaving: save.isPending,
+    saveError: save.isError ? 'No se pudo guardar el look. Inténtalo de nuevo.' : null,
   };
 }
 
-/** Look builder actions shared by mobile and web: live AI match for the picked
- *  garments and saving them as a look (laid out automatically). */
-export function useStudioActions(userId: string, garmentIds: string[]) {
-  const save = useSaveOutfit(userId);
-  const match = useOutfitMatch(garmentIds);
+export type TodayLook = {
+  garments: WardrobeItem[];
+  weather: (DayWeather & { location: string | null }) | null;
+};
 
-  /** Saves the look; calls `onSaved` once persisted. */
-  const saveOutfit = (name: string, onSaved: () => void) => {
-    if (garmentIds.length === 0) return;
-    save.mutate(
-      { name: name.trim() || 'Look', items: autoLayoutOutfit(garmentIds) },
-      { onSuccess: onSaved },
-    );
-  };
+/** "El look de hoy": the stylist's pick for today's weather and the user's styles.
+ *  `skip` moves to the next proposal. `look` is null if the wardrobe can't make one. */
+export function useTodayLook(userId: string, skip = 0) {
+  const wardrobe = useGarments(userId);
+  const styles = useStylePreferences(userId);
+  const profile = useProfile(userId);
+  const snapshot = useTodayWeather(profile.data?.homeCity ?? null);
+  const save = useSaveOutfit();
+
+  const look = useMemo((): TodayLook | null => {
+    const items = wardrobe.data ?? [];
+    const weather = snapshot && {
+      tempC: snapshot.temp_c,
+      condition: snapshot.condition,
+      location: snapshot.location,
+    };
+    // Another proposal: rest the garments of the ones already seen.
+    const seen = new Map<string, number>();
+    let proposal: ReturnType<typeof suggestOutfit> = null;
+    for (let round = 0; round <= skip; round++) {
+      proposal = suggestOutfit(items, {
+        date: localIsoDate(),
+        weather,
+        preferredStyles: (styles.data ?? []).map((style) => style.tag),
+        bonus: (garment) => -12 * (seen.get(garment.id) ?? 0),
+      });
+      proposal?.forEach(({ id }) => seen.set(id, (seen.get(id) ?? 0) + 1));
+    }
+    if (!proposal) return null;
+    const byId = new Map(items.map((item) => [item.id, item]));
+    return { weather, garments: proposal.flatMap(({ id }) => byId.get(id) ?? []) };
+  }, [wardrobe.data, styles.data, snapshot, skip]);
 
   return {
-    match,
-    saveOutfit,
+    look,
+    isLoading: wardrobe.isLoading,
+    /** Keeps today's proposal as one of the user's looks. */
+    save: (onSaved: (id: string) => void) => {
+      if (!look) return;
+      const { score } = reviewOutfit(look.garments, wardrobe.data ?? [], look.weather);
+      const items = autoLayoutOutfit(look.garments);
+      save.mutate(
+        { id: null, input: { name: 'Look del día', matchScore: score, items } },
+        { onSuccess: onSaved },
+      );
+    },
     isSaving: save.isPending,
     saveError: save.isError ? 'No se pudo guardar el look. Inténtalo de nuevo.' : null,
   };

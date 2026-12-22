@@ -13,15 +13,43 @@ const meta = {
   component: LookBuilder,
   args: {
     garments,
-    selectedIds: ['1', '2'],
-    onToggle: () => {},
+    items: [
+      {
+        garmentId: '1',
+        name: 'Camiseta negra',
+        thumbnailUrl: null,
+        posX: 60,
+        posY: 40,
+        zIndex: 0,
+        rotation: 0,
+        scale: 1.6,
+      },
+      {
+        garmentId: '2',
+        name: 'Pantalón beige',
+        thumbnailUrl: null,
+        posX: 80,
+        posY: 260,
+        zIndex: 1,
+        rotation: 0,
+        scale: 1.6,
+      },
+    ],
+    onAdd: () => {},
+    onRemove: () => {},
+    onChange: () => {},
+    onBringToFront: () => {},
+    onSendToBack: () => {},
+    onUndo: () => {},
+    onRedo: () => {},
+    canUndo: true,
+    canRedo: false,
     name: '',
     onNameChange: () => {},
-    match: {
-      status: 'ready',
+    review: {
       score: 82,
       verdict: 'Una combinación equilibrada: el negro y el beige se complementan muy bien.',
-      suggestions: ['Unas botas marrones completarían el look'],
+      suggestions: [{ text: 'Unas botas completarían el look', garmentId: '3' }],
       conflicts: [],
     },
   },
@@ -31,6 +59,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithOpinion: Story = {};
-export const Analyzing: Story = { args: { match: { status: 'loading' } } };
-export const Empty: Story = { args: { selectedIds: [], match: { status: 'idle' } } };
+export const Empty: Story = { args: { items: [], review: null } };
 export const Wide: Story = { args: { wide: true } };

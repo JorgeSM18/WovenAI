@@ -1,14 +1,31 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { View } from 'react-native';
 
-import { ForgottenPiecesSection } from './ForgottenPiecesSection';
+import { GarmentRowSection } from './GarmentRowSection';
 import { TodayLookCard } from './TodayLookCard';
 
 function HomeSections({ empty }: { empty: boolean }) {
   return (
     <View className="gap-md p-md">
-      <TodayLookCard greeting="Buenos días" />
-      <ForgottenPiecesSection
+      <TodayLookCard
+        greeting="Buenos días"
+        weather="Madrid · 18°C · Despejado"
+        garments={
+          empty
+            ? null
+            : [
+                { id: '1', name: 'Camiseta', thumbnailUrl: null },
+                { id: '2', name: 'Vaqueros', thumbnailUrl: null },
+              ]
+        }
+        onOpenGarment={() => {}}
+        onSave={() => {}}
+        onNext={() => {}}
+        onAddGarments={() => {}}
+      />
+      <GarmentRowSection
+        title="Piezas olvidadas"
+        emptyText="Ninguna: usas bien tu armario."
         items={
           empty
             ? []
@@ -16,15 +33,15 @@ function HomeSections({ empty }: { empty: boolean }) {
                 {
                   id: '1',
                   name: 'Abrigo de lana',
-                  category: 'Abrigos',
-                  imageUri: null,
+                  categoryName: 'Outerwear',
+                  thumbnailUrl: null,
                   isFavorite: true,
                 },
                 {
                   id: '2',
                   name: 'Botas Chelsea',
-                  category: 'Calzado',
-                  imageUri: null,
+                  categoryName: 'Footwear',
+                  thumbnailUrl: null,
                   isFavorite: false,
                 },
               ]

@@ -1,3 +1,5 @@
+import type { UnitsPreference } from './profile';
+
 export type TripStatus = 'upcoming' | 'active' | 'past';
 
 export type Trip = {
@@ -7,6 +9,12 @@ export type Trip = {
   endDate: string; // YYYY-MM-DD
   status: TripStatus;
 };
+
+/** Status from the dates (ISO strings compare chronologically). */
+export function tripStatus(startDate: string, endDate: string, today: string): TripStatus {
+  if (today < startDate) return 'upcoming';
+  return today > endDate ? 'past' : 'active';
+}
 
 export type TripDraft = {
   destination: string;
@@ -22,6 +30,9 @@ function isValidDate(value: string): boolean {
   return !Number.isNaN(time);
 }
 
+/** Longest trip we plan day by day. */
+export const MAX_TRIP_DAYS = 60;
+
 /** Validates a trip draft. Returns an error message, or null when valid. */
 export function validateTripDraft(draft: TripDraft): string | null {
   if (draft.destination.trim().length === 0) return 'Añade un destino.';
@@ -29,6 +40,8 @@ export function validateTripDraft(draft: TripDraft): string | null {
   if (!isValidDate(draft.endDate)) return 'La fecha de fin no es válida.';
   if (draft.startDate > draft.endDate)
     return 'La fecha de fin debe ser igual o posterior a la de inicio.';
+  if (enumerateDates(draft.startDate, draft.endDate).length > MAX_TRIP_DAYS)
+    return `Un viaje puede durar como mucho ${MAX_TRIP_DAYS} días.`;
   return null;
 }
 
@@ -81,13 +94,21 @@ export function formatTripRange(startDate: string, endDate: string, currentYear:
   return `${formatTripDay(startDate, withYear)} — ${formatTripDay(endDate, withYear)}`;
 }
 
+/** "18°C" or "64°F". */
+export function formatTemperature(celsius: number, units: UnitsPreference = 'metric'): string {
+  return units === 'imperial'
+    ? `${Math.round((celsius * 9) / 5 + 32)}°F`
+    : `${Math.round(celsius)}°C`;
+}
+
 /** "18°C · Lluvia", or whichever part exists; null when there's no forecast. */
 export function formatForecast(
   forecast: { temp_c: number | null; condition: string | null } | undefined,
+  units: UnitsPreference = 'metric',
 ): string | null {
   if (!forecast) return null;
   const parts = [
-    forecast.temp_c != null ? `${Math.round(forecast.temp_c)}°C` : null,
+    forecast.temp_c != null ? formatTemperature(forecast.temp_c, units) : null,
     forecast.condition,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(' · ') : null;

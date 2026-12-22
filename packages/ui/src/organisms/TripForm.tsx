@@ -8,6 +8,9 @@ import { Input } from '../atoms/Input';
 import { Text } from '../atoms/Text';
 
 export type TripFormProps = {
+  /** Prefills the form to edit a trip. */
+  initial?: TripDraft;
+  submitLabel?: string;
   isSaving: boolean;
   /** Set by the app when saving failed. */
   error?: string | null;
@@ -15,11 +18,17 @@ export type TripFormProps = {
   onSubmit: (draft: TripDraft) => void;
 };
 
-/** New trip: destination and date range, validated before submitting. */
-export function TripForm({ isSaving, error, onSubmit }: TripFormProps) {
-  const [destination, setDestination] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+/** New or edited trip: destination and date range, validated before submitting. */
+export function TripForm({
+  initial,
+  submitLabel = 'Crear viaje',
+  isSaving,
+  error,
+  onSubmit,
+}: TripFormProps) {
+  const [destination, setDestination] = useState(initial?.destination ?? '');
+  const [startDate, setStartDate] = useState(initial?.startDate ?? '');
+  const [endDate, setEndDate] = useState(initial?.endDate ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
   const submit = () => {
@@ -53,7 +62,7 @@ export function TripForm({ isSaving, error, onSubmit }: TripFormProps) {
         </Text>
       ) : null}
 
-      <Button label={isSaving ? 'Creando…' : 'Crear viaje'} disabled={isSaving} onPress={submit} />
+      <Button label={isSaving ? 'Guardando…' : submitLabel} disabled={isSaving} onPress={submit} />
     </View>
   );
 }

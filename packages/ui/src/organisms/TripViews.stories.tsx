@@ -16,6 +16,7 @@ function TripViews() {
           { id: 'b', name: 'Botas', thumbnailUrl: null },
         ]}
         packedIds={new Set(['a'])}
+        insight={null}
         onToggle={() => {}}
       />
       <TripDayRow
@@ -25,7 +26,8 @@ function TripViews() {
           { id: '1', name: 'Cena de viernes' },
           { id: '2', name: 'Paseo' },
         ]}
-        selectedOutfitId="2"
+        selected={{ id: '2', name: 'Paseo', items: [] }}
+        warning={null}
         onSelectOutfit={() => {}}
       />
     </View>

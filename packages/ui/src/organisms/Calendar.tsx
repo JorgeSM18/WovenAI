@@ -1,4 +1,4 @@
-import { MONTH_NAMES_ES, monthGrid, shiftMonth, toIsoDate, WEEKDAYS_ES } from '@woven/core';
+import { localIsoDate, MONTH_NAMES_ES, monthGrid, shiftMonth, WEEKDAYS_ES } from '@woven/core';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -15,14 +15,9 @@ export type CalendarProps = {
   minDate?: string;
 };
 
-function todayIso(): string {
-  const now = new Date();
-  return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
-}
-
 /** Month calendar (Monday first, Spanish) in the Woven style. */
 export function Calendar({ value, onChange, minDate }: CalendarProps) {
-  const today = todayIso();
+  const today = localIsoDate();
   const anchor = value || minDate || today;
   const [view, setView] = useState({
     year: Number(anchor.slice(0, 4)),

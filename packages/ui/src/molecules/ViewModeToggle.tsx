@@ -28,10 +28,11 @@ export function ViewModeToggle({ options, value, onChange, className }: ViewMode
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ checked: active }}
+            aria-checked={active}
             onPress={() => onChange(option.value)}
             className={cn(
-              'min-h-touch-target-min flex-1 items-center justify-center rounded-md px-md',
+              'min-h-touch-target-min flex-1 items-center justify-center rounded-md px-xs',
               active && 'bg-surface-container-lowest',
             )}
           >

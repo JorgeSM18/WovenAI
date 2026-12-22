@@ -1,6 +1,12 @@
 import type { Json, WovenClient } from '@woven/api';
 
-import { signedThumbnailsByGarment } from '../garment/thumbnails';
+import {
+  firstUrl,
+  GARMENT_IMAGES,
+  garmentImageKeys,
+  signUrls,
+  type GarmentImages,
+} from '../garment/thumbnails';
 
 export type OutfitItemInput = {
   garmentId: string;
@@ -11,54 +17,17 @@ export type OutfitItemInput = {
   scale?: number;
 };
 
-export type CreateOutfitInput = {
+export type OutfitInput = {
   name: string;
+  matchScore: number | null;
   items: OutfitItemInput[];
 };
 
-/** Saves an outfit and its items atomically via the `save_outfit` RPC, which
- *  validates ≥1 item and that every garment belongs to the caller. */
-export type OutfitSummary = {
-  id: string;
-  name: string;
-  /** Up to 4 garment thumbnails (lowest z-index first) for a cover mosaic. */
-  previewUrls: string[];
-};
-
-/** Lists the user's outfits (most recent first) with a few garment thumbnails
- *  each for a cover mosaic. RLS scopes to the caller. */
-export async function listOutfits(client: WovenClient): Promise<OutfitSummary[]> {
-  const { data, error } = await client
-    .from('outfit')
-    .select('id, name, outfit_item(garment_id, z_index)')
-    .order('created_at', { ascending: false })
-    .limit(100);
-  if (error) throw error;
-
-  const garmentIdsByOutfit = new Map<string, string[]>();
-  const allGarmentIds: string[] = [];
-  for (const outfit of data) {
-    const ids = [...outfit.outfit_item]
-      .sort((a, b) => a.z_index - b.z_index)
-      .slice(0, 4)
-      .map((item) => item.garment_id);
-    garmentIdsByOutfit.set(outfit.id, ids);
-    allGarmentIds.push(...ids);
-  }
-
-  const thumbnailByGarment = await signedThumbnailsByGarment(client, [...new Set(allGarmentIds)]);
-
-  return data.map((outfit) => ({
-    id: outfit.id,
-    name: outfit.name ?? 'Untitled outfit',
-    previewUrls: (garmentIdsByOutfit.get(outfit.id) ?? [])
-      .map((garmentId) => thumbnailByGarment.get(garmentId))
-      .filter((url): url is string => Boolean(url)),
-  }));
-}
-
 export type OutfitItemView = {
   garmentId: string;
+  name: string;
+  /** The garment was deleted from the wardrobe; the look keeps showing it. */
+  isArchived: boolean;
   thumbnailUrl: string | null;
   posX: number;
   posY: number;
@@ -67,51 +36,102 @@ export type OutfitItemView = {
   scale: number;
 };
 
-export type OutfitDetail = {
+export type Outfit = {
   id: string;
   name: string;
+  matchScore: number | null;
+  /** Lowest layer first. */
   items: OutfitItemView[];
 };
 
-/** Full outfit for the detail screen: items with positions/transforms and a
- *  signed thumbnail per garment. RLS scopes access to the owner. */
-export async function getOutfit(client: WovenClient, id: string): Promise<OutfitDetail> {
-  const { data: outfit, error } = await client
-    .from('outfit')
-    .select('id, name')
-    .eq('id', id)
-    .single();
-  if (error) throw error;
+const COLUMNS =
+  'id, name, match_score, outfit_item(garment_id, pos_x, pos_y, z_index, rotation, scale, ' +
+  `garment(name, deleted_at, ${GARMENT_IMAGES}))`;
 
-  const { data: rows, error: itemsError } = await client
-    .from('outfit_item')
-    .select('garment_id, pos_x, pos_y, z_index, rotation, scale')
-    .eq('outfit_id', id)
-    .order('z_index', { ascending: true });
-  if (itemsError) throw itemsError;
+type OutfitRow = {
+  id: string;
+  name: string | null;
+  match_score: number | null;
+  outfit_item: {
+    garment_id: string;
+    pos_x: number;
+    pos_y: number;
+    z_index: number;
+    rotation: number;
+    scale: number;
+    garment: { name: string; deleted_at: string | null } & GarmentImages;
+  }[];
+};
 
-  const thumbnailByGarment = await signedThumbnailsByGarment(
+async function toOutfits(client: WovenClient, rows: OutfitRow[]): Promise<Outfit[]> {
+  const urls = await signUrls(
     client,
-    rows.map((row) => row.garment_id),
+    rows.flatMap((row) => row.outfit_item.flatMap((i) => garmentImageKeys(i.garment, 'thumb'))),
   );
-
-  return {
-    id: outfit.id,
-    name: outfit.name ?? 'Untitled outfit',
-    items: rows.map((row) => ({
-      garmentId: row.garment_id,
-      thumbnailUrl: thumbnailByGarment.get(row.garment_id) ?? null,
-      posX: Number(row.pos_x),
-      posY: Number(row.pos_y),
-      zIndex: row.z_index,
-      rotation: Number(row.rotation),
-      scale: Number(row.scale),
-    })),
-  };
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name ?? 'Look sin nombre',
+    matchScore: row.match_score,
+    items: row.outfit_item
+      .map((item) => ({
+        garmentId: item.garment_id,
+        name: item.garment.name,
+        isArchived: item.garment.deleted_at !== null,
+        thumbnailUrl: firstUrl(garmentImageKeys(item.garment, 'thumb'), urls),
+        posX: Number(item.pos_x),
+        posY: Number(item.pos_y),
+        zIndex: item.z_index,
+        rotation: Number(item.rotation),
+        scale: Number(item.scale),
+      }))
+      .sort((a, b) => a.zIndex - b.zIndex),
+  }));
 }
 
-export async function saveOutfit(client: WovenClient, input: CreateOutfitInput): Promise<string> {
-  const items: Json = input.items.map((item) => ({
+const PAGE = 200;
+
+/** All the user's outfits with their composition, most recent first (read in keyset
+ *  pages until the end). RLS scopes to the caller. */
+export async function listOutfits(client: WovenClient): Promise<Outfit[]> {
+  type Row = OutfitRow & { created_at: string };
+  const rows: Row[] = [];
+  for (;;) {
+    let query = client
+      .from('outfit')
+      .select(`created_at, ${COLUMNS}`)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(PAGE);
+    const last = rows.at(-1);
+    if (last) {
+      query = query.or(
+        `created_at.lt."${last.created_at}",and(created_at.eq."${last.created_at}",id.lt.${last.id})`,
+      );
+    }
+    const { data, error } = await query.overrideTypes<Row[], { merge: false }>();
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return toOutfits(client, rows);
+}
+
+/** One outfit with its composition. RLS scopes access to the owner. */
+export async function getOutfit(client: WovenClient, id: string): Promise<Outfit> {
+  const { data, error } = await client
+    .from('outfit')
+    .select(COLUMNS)
+    .eq('id', id)
+    .single()
+    .overrideTypes<OutfitRow, { merge: false }>();
+  if (error) throw error;
+  const [outfit] = await toOutfits(client, [data]);
+  if (!outfit) throw new Error('outfit not found');
+  return outfit;
+}
+
+export const toItemsJson = (items: OutfitItemInput[]): Json =>
+  items.map((item) => ({
     garment_id: item.garmentId,
     pos_x: item.posX ?? 0,
     pos_y: item.posY ?? 0,
@@ -119,7 +139,36 @@ export async function saveOutfit(client: WovenClient, input: CreateOutfitInput):
     rotation: item.rotation ?? 0,
     scale: item.scale ?? 1,
   }));
-  const { data, error } = await client.rpc('save_outfit', { name: input.name, items });
+
+/** Saves a new outfit and its items in one transaction (`save_outfit` validates that
+ *  every garment belongs to the caller). Returns its id. */
+export async function saveOutfit(client: WovenClient, input: OutfitInput): Promise<string> {
+  const { data: id, error } = await client.rpc('save_outfit', {
+    name: input.name,
+    items: toItemsJson(input.items),
+    p_match_score: input.matchScore ?? undefined,
+  });
   if (error) throw error;
-  return data;
+  return id;
+}
+
+/** Replaces an outfit's name, score and items in one transaction. */
+export async function updateOutfit(
+  client: WovenClient,
+  id: string,
+  input: OutfitInput,
+): Promise<void> {
+  const { error } = await client.rpc('update_outfit', {
+    p_outfit: id,
+    p_name: input.name,
+    p_match_score: input.matchScore ?? undefined,
+    p_items: toItemsJson(input.items),
+  });
+  if (error) throw error;
+}
+
+/** Deletes an outfit. The trip days that used it stay, without a look. */
+export async function deleteOutfit(client: WovenClient, id: string): Promise<void> {
+  const { error } = await client.from('outfit').delete().eq('id', id);
+  if (error) throw error;
 }

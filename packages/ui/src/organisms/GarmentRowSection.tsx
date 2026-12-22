@@ -1,39 +1,49 @@
+import { categoryLabel } from '@woven/core';
 import { ScrollView, View } from 'react-native';
 
 import { Text } from '../atoms/Text';
 import { GarmentCard } from '../molecules/GarmentCard';
 
-export type ForgottenPiece = {
+export type GarmentRowItem = {
   id: string;
   name: string;
-  /** Display label, already translated by the app. */
-  category?: string;
-  imageUri: string | null;
+  /** Stored (English) name; translated for display. */
+  categoryName: string;
+  thumbnailUrl: string | null;
   isFavorite: boolean;
 };
 
-export type ForgottenPiecesSectionProps = {
-  items: ForgottenPiece[];
+export type GarmentRowSectionProps = {
+  title: string;
+  description?: string;
+  /** Shown when there are no garments. */
+  emptyText?: string;
+  items: GarmentRowItem[];
   onOpen: (id: string) => void;
   /** Card width in px (wider on web). */
   cardWidth?: number;
 };
 
-/** Home "Piezas olvidadas": garments not worn in 60+ days, in a horizontal row. */
-export function ForgottenPiecesSection({
+/** A titled horizontal row of garments (forgotten pieces, similar garments…). */
+export function GarmentRowSection({
+  title,
+  description,
+  emptyText,
   items,
   onOpen,
   cardWidth = 140,
-}: ForgottenPiecesSectionProps) {
+}: GarmentRowSectionProps) {
   return (
     <View className="gap-sm">
       <View className="gap-base">
-        <Text variant="headline-md" className="text-on-surface">
-          Piezas olvidadas
+        <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
+          {title}
         </Text>
-        <Text variant="body-md" className="text-on-surface-variant">
-          Prendas que no usas hace más de 60 días.
-        </Text>
+        {description ? (
+          <Text variant="body-md" className="text-on-surface-variant">
+            {description}
+          </Text>
+        ) : null}
       </View>
       {items.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -42,8 +52,8 @@ export function ForgottenPiecesSection({
               <View key={item.id} style={{ width: cardWidth }}>
                 <GarmentCard
                   name={item.name}
-                  category={item.category}
-                  imageUri={item.imageUri}
+                  category={categoryLabel(item.categoryName)}
+                  imageUri={item.thumbnailUrl}
                   isFavorite={item.isFavorite}
                   onPress={() => onOpen(item.id)}
                 />
@@ -51,11 +61,11 @@ export function ForgottenPiecesSection({
             ))}
           </View>
         </ScrollView>
-      ) : (
+      ) : emptyText ? (
         <Text variant="body-md" className="text-on-surface-variant">
-          Nada cogiendo polvo — usas bien tu armario.
+          {emptyText}
         </Text>
-      )}
+      ) : null}
     </View>
   );
 }

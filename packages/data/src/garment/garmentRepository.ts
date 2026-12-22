@@ -1,57 +1,206 @@
 import type { Database, WovenClient } from '@woven/api';
-import type { Season } from '@woven/core';
+import { toPattern, type GarmentTraits, type Pattern, type Season } from '@woven/core';
 
-import { signedThumbnailsByGarment } from './thumbnails';
+import { deleteImageAssets } from '../image/imageAssetRepository';
+import {
+  firstUrl,
+  GARMENT_IMAGES,
+  garmentImageKeys,
+  signUrls,
+  type GarmentImages,
+} from './thumbnails';
 
-type GarmentInsert = Database['public']['Tables']['garment']['Insert'];
-
-/** Number of the user's active (non-deleted) garments. RLS scopes to the caller. */
-export async function countGarments(client: WovenClient): Promise<number> {
-  const { count, error } = await client
-    .from('garment')
-    .select('*', { count: 'exact', head: true })
-    .is('deleted_at', null);
-  if (error) throw error;
-  return count ?? 0;
-}
-
-export type WardrobeItem = {
-  id: string;
-  name: string;
-  isFavorite: boolean;
+export type WardrobeItem = GarmentTraits & {
+  colorHex: string;
   thumbnailUrl: string | null;
-  /** Resolved category name; populated where the view shows it (e.g. Home). */
-  categoryName?: string;
 };
 
-/** Lists the user's active garments with a signed thumbnail URL (private bucket).
- *  RLS scopes to the caller. */
+const LIST_COLUMNS =
+  'id, name, is_favorite, season, pattern, style, last_worn_at, created_at, ' +
+  'category(name), color(name, hex), garment_fabric(fabric(id, name)), ' +
+  GARMENT_IMAGES;
+
+type ListRow = GarmentImages & {
+  id: string;
+  name: string;
+  is_favorite: boolean;
+  season: Season | null;
+  pattern: string | null;
+  style: string[];
+  last_worn_at: string | null;
+  created_at: string;
+  category: { name: string };
+  color: { name: string; hex: string };
+  garment_fabric: { fabric: { id: string; name: string } }[];
+};
+
+function toItem(row: ListRow, thumbnailUrl: string | null): WardrobeItem {
+  return {
+    id: row.id,
+    name: row.name,
+    isFavorite: row.is_favorite,
+    season: row.season,
+    pattern: toPattern(row.pattern),
+    styles: row.style,
+    materials: row.garment_fabric.map(({ fabric }) => fabric.name),
+    categoryName: row.category.name,
+    colorName: row.color.name,
+    colorHex: row.color.hex,
+    idleSince: row.last_worn_at ?? row.created_at,
+    thumbnailUrl,
+  };
+}
+
+const PAGE = 500;
+
+/** The whole wardrobe, newest first, with signed thumbnails. Reads keyset pages
+ *  until the end, so search, Studio, suitcase and counters see every garment.
+ *  ponytail: metadata of the full wardrobe in memory (~0.5 KB each); move search
+ *  to the server if wardrobes pass a few thousand garments. */
 export async function listGarments(client: WovenClient): Promise<WardrobeItem[]> {
-  const { data: garments, error } = await client
+  const rows: ListRow[] = [];
+  for (;;) {
+    let query = client
+      .from('garment')
+      .select(LIST_COLUMNS)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(PAGE);
+    const last = rows.at(-1);
+    if (last) {
+      query = query.or(
+        `created_at.lt."${last.created_at}",and(created_at.eq."${last.created_at}",id.lt.${last.id})`,
+      );
+    }
+    const { data, error } = await query.overrideTypes<ListRow[], { merge: false }>();
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  const keys = rows.map((row) => garmentImageKeys(row, 'thumb'));
+  const urls = await signUrls(client, keys.flat());
+  return rows.map((row, i) => toItem(row, firstUrl(keys[i] ?? [], urls)));
+}
+
+export type GarmentDetail = WardrobeItem & {
+  categoryId: string;
+  colorId: string;
+  fabricIds: string[];
+  status: Database['public']['Enums']['garment_status'];
+  imageUrl: string | null;
+  /** ISO timestamp of the last "worn today", or null if never marked. */
+  lastWornAt: string | null;
+  originalImageId: string | null;
+  processedImageId: string | null;
+  /** The user prefers the photo over the cutout. */
+  showOriginal: boolean;
+};
+
+/** Full garment view for the detail and edit screens. RLS scopes it to the owner. */
+export async function getGarment(client: WovenClient, id: string): Promise<GarmentDetail> {
+  const { data: row, error } = await client
     .from('garment')
-    .select('id, name, is_favorite, category_id')
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
-    .limit(100); // ponytail: fixed cap; switch to keyset pagination when wardrobes grow
+    .select(
+      `${LIST_COLUMNS}, status, category_id, primary_color_id, original_image_id, processed_image_id`,
+    )
+    .eq('id', id)
+    .single()
+    .overrideTypes<
+      ListRow & {
+        status: GarmentDetail['status'];
+        category_id: string;
+        primary_color_id: string;
+        original_image_id: string | null;
+        processed_image_id: string | null;
+      },
+      { merge: false }
+    >();
   if (error) throw error;
+  const thumb = garmentImageKeys(row, 'thumb');
+  const full = garmentImageKeys(row, 'full');
+  const urls = await signUrls(client, [...thumb, ...full]);
+  return {
+    ...toItem(row, firstUrl(thumb, urls)),
+    categoryId: row.category_id,
+    colorId: row.primary_color_id,
+    fabricIds: row.garment_fabric.map(({ fabric }) => fabric.id),
+    status: row.status,
+    imageUrl: firstUrl(full, urls),
+    lastWornAt: row.last_worn_at,
+    originalImageId: row.original_image_id,
+    processedImageId: row.processed_image_id,
+    showOriginal: row.show_original,
+  };
+}
 
-  const categoryIds = [...new Set(garments.map((garment) => garment.category_id))];
-  const [thumbnails, categories] = await Promise.all([
-    signedThumbnailsByGarment(
-      client,
-      garments.map((garment) => garment.id),
-    ),
-    client.from('category').select('id, name').in('id', categoryIds),
-  ]);
-  const nameByCategory = new Map((categories.data ?? []).map((row) => [row.id, row.name]));
+/** The attributes the user edits, at creation or later. */
+export type GarmentFields = {
+  name: string;
+  categoryId: string;
+  primaryColorId: string;
+  season: Season | null;
+  pattern: Pattern | null;
+  styles: string[];
+  fabricIds: string[];
+};
 
-  return garments.map((garment) => ({
-    id: garment.id,
-    name: garment.name,
-    isFavorite: garment.is_favorite,
-    thumbnailUrl: thumbnails.get(garment.id) ?? null,
-    categoryName: nameByCategory.get(garment.category_id),
-  }));
+const fieldsToRow = (fields: GarmentFields) => ({
+  name: fields.name,
+  category_id: fields.categoryId,
+  primary_color_id: fields.primaryColorId,
+  season: fields.season,
+  pattern: fields.pattern,
+  style: fields.styles,
+});
+
+async function setFabrics(client: WovenClient, garmentId: string, fabrics: string[]) {
+  const { error } = await client.rpc('set_garment_fabrics', { g: garmentId, fabrics });
+  if (error) throw error;
+}
+
+export type CreateGarmentInput = GarmentFields & {
+  userId: string;
+  originalImageId: string | null;
+  /** Background-removed image, when it was already produced. */
+  processedImageId?: string | null;
+};
+
+/** Creates a garment. Returns its id. */
+export async function createGarment(
+  client: WovenClient,
+  input: CreateGarmentInput,
+): Promise<string> {
+  const { data, error } = await client
+    .from('garment')
+    .insert({
+      ...fieldsToRow(input),
+      user_id: input.userId,
+      original_image_id: input.originalImageId,
+      processed_image_id: input.processedImageId ?? null,
+      status: 'active',
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  // The garment is saved at this point; losing the materials must not make the
+  // user save it twice.
+  if (input.fabricIds.length > 0) {
+    await setFabrics(client, data.id, input.fabricIds).catch((err: unknown) => {
+      console.error('[garment] materials not saved', err);
+    });
+  }
+  return data.id;
+}
+
+export async function updateGarment(
+  client: WovenClient,
+  id: string,
+  fields: GarmentFields,
+): Promise<void> {
+  const { error } = await client.from('garment').update(fieldsToRow(fields)).eq('id', id);
+  if (error) throw error;
+  await setFabrics(client, id, fields.fabricIds);
 }
 
 /** Toggles the favorite flag. */
@@ -64,56 +213,17 @@ export async function setGarmentFavorite(
   if (error) throw error;
 }
 
-/** Soft-deletes a garment (marks deleted_at, keeps references) via RPC. */
-export async function deleteGarment(client: WovenClient, id: string): Promise<void> {
-  const { error } = await client.rpc('soft_delete_garment', { g: id });
-  if (error) throw error;
-}
-
-/** Links a (deferred) uploaded image to its garment and activates it — used when
- *  the offline upload queue drains. */
-export async function setGarmentImage(
+/** Chooses between the original photo and the cutout; neither is modified. */
+export async function setShowOriginal(
   client: WovenClient,
-  garmentId: string,
-  imageId: string,
+  id: string,
+  showOriginal: boolean,
 ): Promise<void> {
   const { error } = await client
     .from('garment')
-    .update({ original_image_id: imageId, status: 'active' })
-    .eq('id', garmentId);
+    .update({ show_original: showOriginal })
+    .eq('id', id);
   if (error) throw error;
-}
-
-/** Links a background-removed image to its garment (async processing, T-0902). */
-export async function linkProcessedImage(
-  client: WovenClient,
-  garmentId: string,
-  processedImageId: string,
-): Promise<void> {
-  const { error } = await client
-    .from('garment')
-    .update({ processed_image_id: processedImageId })
-    .eq('id', garmentId);
-  if (error) throw error;
-}
-
-export type PendingCutout = { garmentId: string; imageId: string };
-
-/** Garments that have a photo but no background-removed image yet. The database
- *  is the queue, so pending work survives an app restart or a page reload. */
-export async function listPendingCutouts(client: WovenClient): Promise<PendingCutout[]> {
-  const { data, error } = await client
-    .from('garment')
-    .select('id, original_image_id')
-    .is('deleted_at', null)
-    .is('processed_image_id', null)
-    .not('original_image_id', 'is', null)
-    .order('created_at', { ascending: false })
-    .limit(20); // one batch per run; the next run picks up the rest
-  if (error) throw error;
-  return data.flatMap((row) =>
-    row.original_image_id ? [{ garmentId: row.id, imageId: row.original_image_id }] : [],
-  );
 }
 
 /** Records that the garment was worn now (drives Forgotten Pieces). */
@@ -125,116 +235,122 @@ export async function markGarmentWorn(client: WovenClient, id: string): Promise<
   if (error) throw error;
 }
 
-const FORGOTTEN_DAYS = 60;
-
-/** Forgotten pieces (T-0701): garments not worn in >60 days, plus never-worn
- *  ones (no wear tracking yet). Oldest / never-worn first. RLS-scoped. */
-export async function listForgottenGarments(client: WovenClient): Promise<WardrobeItem[]> {
-  const cutoff = new Date(Date.now() - FORGOTTEN_DAYS * 24 * 60 * 60 * 1000).toISOString();
-  const { data: garments, error } = await client
-    .from('garment')
-    .select('id, name, is_favorite, category_id')
-    .is('deleted_at', null)
-    .or(`last_worn_at.is.null,last_worn_at.lt.${cutoff}`)
-    .order('last_worn_at', { ascending: true, nullsFirst: true })
-    .limit(12);
+/** Deletes a garment. If a look or trip uses it, it is archived instead (they keep
+ *  showing it); otherwise its images are removed from Storage too. */
+export async function deleteGarment(client: WovenClient, id: string): Promise<void> {
+  const { data: imageIds, error } = await client.rpc('delete_garment', { g: id });
   if (error) throw error;
-
-  const categoryIds = [...new Set(garments.map((garment) => garment.category_id))];
-  const [thumbnails, categories] = await Promise.all([
-    signedThumbnailsByGarment(
-      client,
-      garments.map((garment) => garment.id),
-    ),
-    client.from('category').select('id, name').in('id', categoryIds),
-  ]);
-  const nameByCategory = new Map((categories.data ?? []).map((row) => [row.id, row.name]));
-
-  return garments.map((garment) => ({
-    id: garment.id,
-    name: garment.name,
-    isFavorite: garment.is_favorite,
-    thumbnailUrl: thumbnails.get(garment.id) ?? null,
-    categoryName: nameByCategory.get(garment.category_id),
-  }));
+  await cleanUpImages(client, imageIds);
 }
 
-export type GarmentDetail = {
-  id: string;
-  name: string;
-  season: Season | null;
-  status: Database['public']['Enums']['garment_status'];
-  isFavorite: boolean;
-  categoryName: string;
-  colorName: string;
-  colorHex: string;
-  imageUrl: string | null;
-  /** ISO timestamp of the last "worn today", or null if never marked. */
-  lastWornAt: string | null;
-};
-
-/** Full garment view for the detail screen: resolves category/color names and a
- *  signed image URL. RLS scopes access to the owner. */
-export async function getGarment(client: WovenClient, id: string): Promise<GarmentDetail> {
-  const { data: garment, error } = await client
-    .from('garment')
-    .select(
-      'id, name, season, status, is_favorite, category_id, primary_color_id, original_image_id, last_worn_at',
-    )
-    .eq('id', id)
-    .single();
-  if (error) throw error;
-
-  const [category, color, thumbnails] = await Promise.all([
-    client.from('category').select('name').eq('id', garment.category_id).single(),
-    client.from('color').select('name, hex').eq('id', garment.primary_color_id).single(),
-    signedThumbnailsByGarment(client, [garment.id]),
-  ]);
-  if (category.error) throw category.error;
-  if (color.error) throw color.error;
-
-  return {
-    id: garment.id,
-    name: garment.name,
-    season: garment.season,
-    status: garment.status,
-    isFavorite: garment.is_favorite,
-    categoryName: category.data.name,
-    colorName: color.data.name,
-    colorHex: color.data.hex,
-    imageUrl: thumbnails.get(garment.id) ?? null,
-    lastWornAt: garment.last_worn_at,
-  };
+/** Best effort: the garment no longer points at these images, so failing to
+ *  remove their files must not fail the user's action. */
+async function cleanUpImages(client: WovenClient, ids: (string | null)[]): Promise<void> {
+  const unused = ids.filter((id): id is string => id !== null);
+  await deleteImageAssets(client, unused).catch((err: unknown) => {
+    console.error('[garment] unused images not removed', err);
+  });
 }
 
-export type CreateGarmentInput = {
-  userId: string;
-  name: string;
-  categoryId: string;
-  primaryColorId: string;
-  season: Season | null;
-  originalImageId: string | null;
-  /** Background-removed image, when the AI flow produced one. */
-  processedImageId?: string | null;
-};
+type CurrentImages = Pick<GarmentDetail, 'id' | 'originalImageId' | 'processedImageId'>;
 
-/** Creates a garment. Without AI processing it goes straight to `active`.
- *  Returns the new garment id. */
-export async function createGarment(
+/** Swaps the garment's photo; the cutout is produced again in the background. */
+export async function replaceGarmentPhoto(
   client: WovenClient,
-  input: CreateGarmentInput,
-): Promise<string> {
-  const row: GarmentInsert = {
-    user_id: input.userId,
-    name: input.name,
-    category_id: input.categoryId,
-    primary_color_id: input.primaryColorId,
-    season: input.season,
-    original_image_id: input.originalImageId,
-    processed_image_id: input.processedImageId ?? null,
-    status: 'active',
-  };
-  const { data, error } = await client.from('garment').insert(row).select('id').single();
+  garment: CurrentImages,
+  newImageId: string,
+): Promise<void> {
+  const { error } = await client
+    .from('garment')
+    .update({
+      original_image_id: newImageId,
+      processed_image_id: null,
+      show_original: false,
+      embedding: null,
+    })
+    .eq('id', garment.id);
   if (error) throw error;
-  return data.id;
+  await cleanUpImages(client, [garment.originalImageId, garment.processedImageId]);
+}
+
+export type PendingImageWork = {
+  garmentId: string;
+  /** Photo to cut out, or null when only the search embedding is missing. */
+  imageId: string | null;
+  /** Cutout from an older version of the pipeline, removed once replaced. */
+  staleImageId: string | null;
+};
+
+const PENDING_BATCH = 20; // one batch per run; the next run picks up the rest
+
+/** Garments whose photo still needs work: no cutout, a cutout from before the
+ *  catalogue presentation (those have no thumbnail), or no search embedding. The
+ *  database is the queue, so pending work survives an app restart or a reload. */
+export async function listPendingImageWork(client: WovenClient): Promise<PendingImageWork[]> {
+  const base = () =>
+    client
+      .from('garment')
+      .select(
+        'id, original_image_id, processed_image_id, processed:image_asset!garment_processed_image_id_fkey(thumb_path)',
+      )
+      .is('deleted_at', null)
+      .not('original_image_id', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(PENDING_BATCH);
+  const [uncut, unindexed, stale] = await Promise.all([
+    base().is('processed_image_id', null),
+    base().is('embedding', null).not('processed_image_id', 'is', null),
+    client
+      .from('garment')
+      .select(
+        'id, original_image_id, processed_image_id, processed:image_asset!garment_processed_image_id_fkey!inner(thumb_path)',
+      )
+      .is('deleted_at', null)
+      .not('original_image_id', 'is', null)
+      .is('processed.thumb_path', null)
+      .limit(PENDING_BATCH),
+  ]);
+  const error = uncut.error ?? unindexed.error ?? stale.error;
+  if (error) throw error;
+  const work = new Map<string, PendingImageWork>();
+  for (const row of [...(uncut.data ?? []), ...(stale.data ?? []), ...(unindexed.data ?? [])]) {
+    if (work.has(row.id)) continue;
+    const isCurrent = row.processed !== null && row.processed.thumb_path !== null;
+    work.set(row.id, {
+      garmentId: row.id,
+      imageId: isCurrent ? null : row.original_image_id,
+      staleImageId: isCurrent ? null : row.processed_image_id,
+    });
+  }
+  return [...work.values()];
+}
+
+/** Links a finished cutout to its garment — only if the photo is still the one it
+ *  was made from (the user may have replaced it meanwhile). */
+export async function linkCutout(
+  client: WovenClient,
+  work: { garmentId: string; imageId: string; staleImageId: string | null },
+  processedImageId: string,
+): Promise<void> {
+  const { data, error } = await client
+    .from('garment')
+    .update({ processed_image_id: processedImageId })
+    .eq('id', work.garmentId)
+    .eq('original_image_id', work.imageId)
+    .select('id');
+  if (error) throw error;
+  if (data.length === 0) await cleanUpImages(client, [processedImageId]);
+  else if (work.staleImageId !== processedImageId) await cleanUpImages(client, [work.staleImageId]);
+}
+
+export type GarmentMatchRow = { id: string; similarity: number };
+
+/** Garments that look like this one, by image embedding. */
+export async function listSimilarGarments(
+  client: WovenClient,
+  id: string,
+): Promise<GarmentMatchRow[]> {
+  const { data, error } = await client.rpc('similar_garments', { g: id, match_count: 50 });
+  if (error) throw error;
+  return data;
 }

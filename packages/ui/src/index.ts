@@ -35,30 +35,46 @@ export { SettingRow, type SettingRowProps } from './molecules/SettingRow';
 
 export { BottomNavBar, type BottomNavBarProps, type BottomNavItem } from './organisms/BottomNavBar';
 export { TopNavBar, type TopNavBarProps, type TopNavItem } from './organisms/TopNavBar';
-export { AuthForm, type AuthFormProps } from './organisms/AuthForm';
+export { AuthForm, NewPasswordForm, type AuthFormProps } from './organisms/AuthForm';
 export { ConfirmDialog, type ConfirmDialogProps } from './organisms/ConfirmDialog';
 export { Calendar, type CalendarProps } from './organisms/Calendar';
-export { GarmentForm, type GarmentFormProps } from './organisms/GarmentForm';
+export {
+  DraftStageNotice,
+  GarmentForm,
+  type GarmentFormFields,
+  type GarmentFormProps,
+} from './organisms/GarmentForm';
+export { GarmentPicker, type PickableGarment } from './organisms/GarmentPicker';
+export {
+  NoMatches,
+  WardrobeControls,
+  WardrobeRow,
+  type WardrobeControlsProps,
+} from './organisms/WardrobeControls';
+export { CollectionForm, type CollectionFormProps } from './organisms/CollectionForm';
+export { InsightBanner, type InsightBannerProps } from './molecules/InsightBanner';
+export { OnboardingView, type OnboardingViewProps } from './organisms/OnboardingView';
+export { StylePreferencesPicker, WardrobeWhispers } from './organisms/WardrobeProfile';
 export {
   LookBuilder,
-  LookBoard,
-  GarmentPicker,
   OutfitMatchPanel,
   type LookBuilderProps,
-  type LookGarment,
-  type LookMatch,
+  type LookReview,
 } from './organisms/LookBuilder';
 export { MAIN_NAV_ITEMS } from './organisms/mainNavItems';
-export { GarmentDetailView, type GarmentDetailViewProps } from './organisms/GarmentDetailView';
+export {
+  GarmentDetailView,
+  type GarmentDetailViewProps,
+  type GarmentPhotoState,
+} from './organisms/GarmentDetailView';
 export { FavoriteButton, type FavoriteButtonProps } from './molecules/FavoriteButton';
 export { TodayLookCard, type TodayLookCardProps } from './organisms/TodayLookCard';
 export {
   OutfitCanvas,
-  OUTFIT_ITEM_SIZE,
   type OutfitCanvasItem,
   type OutfitCanvasProps,
 } from './organisms/OutfitCanvas';
-export { OutfitCard, type OutfitCardProps } from './molecules/OutfitCard';
+export { OutfitCard, type OutfitCardProps } from './organisms/OutfitCard';
 export { DateField, type DateFieldProps } from './atoms/DateField';
 export { TripCard, type TripCardProps } from './molecules/TripCard';
 export { TripForm, type TripFormProps } from './organisms/TripForm';
@@ -68,7 +84,6 @@ export {
   TripPlanSection,
   type TripPlanSectionProps,
   type TripPlanSectionView,
-  type PackableGarment,
   type TripPackingSectionProps,
   type TripDayRowProps,
 } from './organisms/TripPlanner';
@@ -80,10 +95,10 @@ export {
 } from './organisms/PreferencesSettings';
 export { DeleteAccountPanel, type DeleteAccountPanelProps } from './organisms/DeleteAccountPanel';
 export {
-  ForgottenPiecesSection,
-  type ForgottenPiece,
-  type ForgottenPiecesSectionProps,
-} from './organisms/ForgottenPiecesSection';
+  GarmentRowSection,
+  type GarmentRowItem,
+  type GarmentRowSectionProps,
+} from './organisms/GarmentRowSection';
 
 export {
   ThemeProvider,
@@ -100,6 +115,7 @@ export {
   FullScreenFlowTemplate,
   type FullScreenFlowTemplateProps,
 } from './templates/FullScreenFlowTemplate';
+export { ErrorBoundary } from './templates/ErrorBoundary';
 export { EmptyStateTemplate, type EmptyStateTemplateProps } from './templates/EmptyStateTemplate';
 export {
   ListSkeleton,

@@ -1,9 +1,24 @@
-import type { Database, WovenClient } from '@woven/api';
-import type { Trip, TripDraft } from '@woven/core';
+import type { Json, WovenClient } from '@woven/api';
+import {
+  autoLayoutOutfit,
+  formatTripDay,
+  type Trip,
+  type TripDraft,
+  type TripPlan,
+} from '@woven/core';
 
-import { signedThumbnailsByGarment } from '../garment/thumbnails';
+import {
+  firstUrl,
+  GARMENT_IMAGES,
+  garmentImageKeys,
+  signUrls,
+  type GarmentImages,
+} from '../garment/thumbnails';
+import { toItemsJson } from '../outfit/outfitRepository';
 
-type TripRow = Database['public']['Tables']['trip']['Row'];
+/** A trip as stored. Its status is derived from the dates (`tripStatus`): the
+ *  stored one would go stale as days pass. */
+export type StoredTrip = Omit<Trip, 'status'>;
 
 export type TripGarment = {
   garmentId: string;
@@ -16,30 +31,31 @@ export type TripDayAssignment = {
   outfitId: string | null;
 };
 
-function rowToTrip(
-  row: Pick<TripRow, 'id' | 'destination' | 'start_date' | 'end_date' | 'status'>,
-): Trip {
-  return {
-    id: row.id,
-    destination: row.destination,
-    startDate: row.start_date,
-    endDate: row.end_date,
-    status: row.status,
-  };
-}
+const COLUMNS = 'id, destination, start_date, end_date';
+
+const rowToTrip = (row: {
+  id: string;
+  destination: string;
+  start_date: string;
+  end_date: string;
+}): StoredTrip => ({
+  id: row.id,
+  destination: row.destination,
+  startDate: row.start_date,
+  endDate: row.end_date,
+});
 
 /** The user's trips, soonest start first. RLS scopes to the caller. */
-export async function listTrips(client: WovenClient): Promise<Trip[]> {
+export async function listTrips(client: WovenClient): Promise<StoredTrip[]> {
   const { data, error } = await client
     .from('trip')
-    .select('id, destination, start_date, end_date, status')
+    .select(COLUMNS)
     .order('start_date', { ascending: true });
   if (error) throw error;
   return data.map(rowToTrip);
 }
 
-/** Creates a trip (status defaults to upcoming). Returns the new trip id.
- *  The DB also enforces start_date <= end_date. */
+/** Creates a trip. Returns the new trip id. */
 export async function createTrip(
   client: WovenClient,
   userId: string,
@@ -59,12 +75,25 @@ export async function createTrip(
   return data.id;
 }
 
-export async function getTrip(client: WovenClient, id: string): Promise<Trip> {
-  const { data, error } = await client
-    .from('trip')
-    .select('id, destination, start_date, end_date, status')
-    .eq('id', id)
-    .single();
+/** Changes destination and dates; days left out of the new range are dropped. */
+export async function updateTrip(client: WovenClient, id: string, draft: TripDraft): Promise<void> {
+  const { error } = await client.rpc('update_trip', {
+    p_trip: id,
+    p_destination: draft.destination.trim(),
+    p_start: draft.startDate,
+    p_end: draft.endDate,
+  });
+  if (error) throw error;
+}
+
+/** Deletes a trip with its suitcase, days and weather. Its looks are kept. */
+export async function deleteTrip(client: WovenClient, id: string): Promise<void> {
+  const { error } = await client.from('trip').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function getTrip(client: WovenClient, id: string): Promise<StoredTrip> {
+  const { data, error } = await client.from('trip').select(COLUMNS).eq('id', id).single();
   if (error) throw error;
   return rowToTrip(data);
 }
@@ -74,37 +103,32 @@ export async function listTripGarments(
   client: WovenClient,
   tripId: string,
 ): Promise<TripGarment[]> {
-  const { data: rows, error } = await client
+  const { data, error } = await client
     .from('trip_garment')
-    .select('garment_id')
-    .eq('trip_id', tripId);
+    .select(`garment(id, name, ${GARMENT_IMAGES})`)
+    .eq('trip_id', tripId)
+    .overrideTypes<{ garment: { id: string; name: string } & GarmentImages }[], { merge: false }>();
   if (error) throw error;
-
-  const ids = rows.map((row) => row.garment_id);
-  if (ids.length === 0) return [];
-
-  const { data: garments, error: garmentError } = await client
-    .from('garment')
-    .select('id, name')
-    .in('id', ids);
-  if (garmentError) throw garmentError;
-
-  const thumbnails = await signedThumbnailsByGarment(client, ids);
-  return garments.map((garment) => ({
+  const urls = await signUrls(
+    client,
+    data.flatMap(({ garment }) => garmentImageKeys(garment, 'thumb')),
+  );
+  return data.map(({ garment }) => ({
     garmentId: garment.id,
     name: garment.name,
-    thumbnailUrl: thumbnails.get(garment.id) ?? null,
+    thumbnailUrl: firstUrl(garmentImageKeys(garment, 'thumb'), urls),
   }));
 }
 
-export async function addTripGarment(
+export async function addTripGarments(
   client: WovenClient,
   tripId: string,
-  garmentId: string,
+  garmentIds: string[],
 ): Promise<void> {
-  const { error } = await client
-    .from('trip_garment')
-    .upsert({ trip_id: tripId, garment_id: garmentId }, { ignoreDuplicates: true });
+  const { error } = await client.from('trip_garment').upsert(
+    garmentIds.map((garment_id) => ({ trip_id: tripId, garment_id })),
+    { ignoreDuplicates: true },
+  );
   if (error) throw error;
 }
 
@@ -134,15 +158,30 @@ export async function getTripDays(
   return data.map((row) => ({ date: row.date, outfitId: row.outfit_id }));
 }
 
-/** Assigns (or reassigns) an outfit to a trip day via the transactional RPC. */
-export async function assignOutfitToDay(
+/** Assigns an outfit to a trip day, or leaves the day without one (`null`). */
+export async function setTripDayOutfit(
   client: WovenClient,
-  input: { tripId: string; date: string; outfitId: string },
+  { tripId, date, outfitId }: { tripId: string; date: string; outfitId: string | null },
 ): Promise<void> {
-  const { error } = await client.rpc('assign_outfit_to_day', {
-    p_trip: input.tripId,
-    p_date: input.date,
-    p_outfit: input.outfitId,
-  });
+  const { error } = outfitId
+    ? await client.rpc('assign_outfit_to_day', { p_trip: tripId, p_date: date, p_outfit: outfitId })
+    : await client.from('trip_day').delete().eq('trip_id', tripId).eq('date', date);
+  if (error) throw error;
+}
+
+/** Applies a packing proposal in one transaction: a look per day, assigned to it,
+ *  and its garments in the suitcase. Replaces the looks of an earlier proposal. */
+export async function applyTripPlan(
+  client: WovenClient,
+  trip: StoredTrip,
+  plan: TripPlan,
+): Promise<void> {
+  const days: Json = plan.days.map((day) => ({
+    date: day.date,
+    name: `${trip.destination} · ${formatTripDay(day.date)}`,
+    match_score: day.score,
+    items: toItemsJson(autoLayoutOutfit(day.garments)),
+  }));
+  const { error } = await client.rpc('apply_trip_plan', { p_trip: trip.id, p_days: days });
   if (error) throw error;
 }

@@ -39,6 +39,7 @@ export function rowToProfile(row: ProfileRow): Profile {
     theme: row.theme_pref,
     units: row.units_pref,
     language: row.language,
+    homeCity: row.home_city,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -56,6 +57,7 @@ export function profileUpdateToRow(patch: ProfileUpdate): ProfileRowUpdate {
   if (patch.theme !== undefined) row.theme_pref = patch.theme;
   if (patch.units !== undefined) row.units_pref = patch.units;
   if (patch.language !== undefined) row.language = patch.language;
+  if (patch.homeCity !== undefined) row.home_city = patch.homeCity;
   return row;
 }
 

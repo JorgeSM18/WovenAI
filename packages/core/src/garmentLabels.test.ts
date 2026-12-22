@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   categoryLabel,
   colorLabel,
+  filterWardrobe,
   formatLastWorn,
+  garmentAttributes,
   matchesWardrobeQuery,
+  NO_FILTER,
   seasonLabel,
 } from './garmentLabels';
 
@@ -46,5 +49,46 @@ describe('formatLastWorn', () => {
   it('shows the date, with the year only when it differs', () => {
     expect(formatLastWorn(new Date(2026, 5, 3, 12, 0).toISOString(), now)).toBe('3 jun');
     expect(formatLastWorn(new Date(2025, 11, 24, 12, 0).toISOString(), now)).toBe('24 dic 2025');
+  });
+});
+
+describe('attribute search and filters', () => {
+  const base = { season: null, isFavorite: false, idleSince: '2026-01-02' };
+  const shirt = {
+    ...base,
+    name: 'Camisa Oxford',
+    categoryName: 'Tops',
+    colorName: 'Blue',
+    pattern: 'striped',
+    materials: ['Cotton'],
+    styles: ['formal'],
+  };
+  const boots = { ...base, name: 'Botas', categoryName: 'Footwear', colorName: 'Black' };
+
+  it('finds by any attribute, all words required, ignoring accents', () => {
+    expect(matchesWardrobeQuery(shirt, 'algodon rayas')).toBe(true);
+    expect(matchesWardrobeQuery(shirt, 'azul formal')).toBe(true);
+    expect(matchesWardrobeQuery(shirt, 'azul lana')).toBe(false);
+  });
+
+  it('combines filters and sorts', () => {
+    const favorite = { ...boots, name: 'Abarcas', isFavorite: true, idleSince: '2026-01-01' };
+    const items = [shirt, boots, favorite];
+    expect(filterWardrobe(items, NO_FILTER)).toEqual(items);
+    expect(filterWardrobe(items, { ...NO_FILTER, category: 'Footwear', favorites: true })).toEqual([
+      favorite,
+    ]);
+    expect(filterWardrobe(items, { ...NO_FILTER, sort: 'name' })[0]).toBe(favorite);
+    expect(filterWardrobe(items, { ...NO_FILTER, sort: 'idle' })[0]).toBe(favorite);
+  });
+});
+
+describe('garmentAttributes', () => {
+  it('lists only what is known about the garment', () => {
+    const none = { pattern: null, materials: [], season: null, styles: [] };
+    expect(garmentAttributes(none)).toEqual([]);
+    const known = garmentAttributes({ ...none, season: 'fall', materials: ['Cotton'] });
+    expect(known).toHaveLength(2);
+    expect(known.map(({ value }) => value)).toContain('Otoño');
   });
 });

@@ -30,6 +30,18 @@ export function createAuthService(client: WovenClient) {
       if (error) throw error;
     },
 
+    /** Emails a link to choose a new password. It opens the web app (the project's
+     *  Site URL unless `redirectTo` is given), where the recovery session starts. */
+    async requestPasswordReset(email: string, redirectTo?: string): Promise<void> {
+      const { error } = await auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw error;
+    },
+
+    /** Keeps the session fresh only while the app is in the foreground (mobile). */
+    setAutoRefresh(active: boolean): void {
+      void (active ? auth.startAutoRefresh() : auth.stopAutoRefresh());
+    },
+
     /** Updates the signed-in user's password. */
     async updatePassword(newPassword: string): Promise<void> {
       const { error } = await auth.updateUser({ password: newPassword });

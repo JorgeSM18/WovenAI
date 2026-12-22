@@ -11,10 +11,18 @@ const meta = {
     category: 'Abrigos',
     color: 'Gris',
     colorHex: '#808080',
-    season: 'Invierno',
-    status: 'Activa',
+    attributes: [
+      { label: 'Material', value: 'Lana' },
+      { label: 'Temporada', value: 'Invierno' },
+    ],
+    photo: { status: 'ready', showOriginal: false },
     lastWorn: 'Hoy',
+    onShowOriginal: () => {},
+    onRetryCutout: () => {},
     onMarkWorn: () => {},
+    onCreateLook: () => {},
+    onEdit: () => {},
+    onReplacePhoto: () => {},
     onDelete: () => {},
   },
 } satisfies Meta<typeof GarmentDetailView>;
@@ -25,5 +33,5 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Busy: Story = {
-  args: { isMarkingWorn: true, isDeleting: true, season: null },
+  args: { isMarkingWorn: true, isDeleting: true, attributes: [], photo: { status: 'pending' } },
 };

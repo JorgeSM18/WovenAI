@@ -23,6 +23,10 @@ export function toIsoDate(year: number, month: number, day: number): string {
   return `${year}-${pad(month + 1)}-${pad(day)}`;
 }
 
+/** Today's date (or `date`'s) in the device's time zone, not UTC's. */
+export const localIsoDate = (date = new Date()): string =>
+  toIsoDate(date.getFullYear(), date.getMonth(), date.getDate());
+
 /** A month as weeks of 7 cells (Monday first): ISO dates, or null for the
  *  padding before the 1st and after the last day. `month` is 0-based. */
 export function monthGrid(year: number, month: number): (string | null)[][] {

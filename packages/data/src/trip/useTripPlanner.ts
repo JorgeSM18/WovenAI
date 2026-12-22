@@ -1,15 +1,28 @@
-import { enumerateDates, formatForecast, formatTripDay } from '@woven/core';
+import {
+  enumerateDates,
+  formatForecast,
+  formatTripDay,
+  missingForWeather,
+  packingInsight,
+  planTripOutfits,
+  type DayWeather,
+  type TripPlan,
+} from '@woven/core';
+import type { WeatherSnapshot } from '@woven/api';
 import { useState } from 'react';
 
 import { useTripWeather } from '../ai/useAi';
 import { useGarments } from '../garment/useGarments';
-import { useApplyTripPlan, usePlanTrip, useTrip } from './useTrips';
+import { useOutfits } from '../outfit/useSaveOutfit';
+import { useProfile } from '../profile/useProfile';
+import { useStylePreferences } from '../stylePreference/useStylePreferences';
+import { useApplyTripPlan, useTrip, useTripDays, useTripGarments } from './useTrips';
 
 type PlanGarment = { id: string; name: string; thumbnailUrl: string | null };
 
-/** What the "Maleta con IA" section shows (matches @woven/ui TripPlanSection). */
+/** What the "Maleta automática" section shows (matches @woven/ui TripPlanSection). */
 export type TripPlanView =
-  | { status: 'idle' | 'loading' | 'unavailable' | 'not_enough_garments' | 'empty' | 'applied' }
+  | { status: 'idle' | 'empty' | 'applied' }
   | {
       status: 'ready';
       days: {
@@ -20,47 +33,93 @@ export type TripPlanView =
         garments: PlanGarment[];
       }[];
       packingCount: number;
+      /** Trip days no look could be made for. */
+      uncovered: number;
     };
 
-/** Trip packing assistant: generate a proposal, show it, apply or discard it.
- *  Shared by mobile and web. */
-export function useTripPlanner(userId: string, tripId: string) {
+const toDayWeather = (snapshot: WeatherSnapshot | undefined): DayWeather | null =>
+  snapshot ? { tempC: snapshot.temp_c, condition: snapshot.condition } : null;
+
+/** The trip's days with their forecast, their look and whether it covers the weather,
+ *  plus what the suitcase still lacks. */
+export function useTripOverview(userId: string, tripId: string) {
   const trip = useTrip(tripId);
   const wardrobe = useGarments(userId);
   const weather = useTripWeather(tripId);
-  const plan = usePlanTrip(tripId);
-  const apply = useApplyTripPlan(userId, tripId);
-  const [applied, setApplied] = useState(false);
+  const outfits = useOutfits(userId);
+  const packed = useTripGarments(tripId);
+  const assigned = useTripDays(tripId);
+  const units = useProfile(userId).data?.units;
 
+  const byId = new Map((wardrobe.data ?? []).map((g) => [g.id, g]));
+  const outfitById = new Map((outfits.data ?? []).map((o) => [o.id, o]));
+  const weatherByDate = new Map((weather.data ?? []).map((w) => [w.date, w]));
+  const outfitByDate = new Map((assigned.data ?? []).map((d) => [d.date, d.outfitId]));
+  const packedIds = new Set((packed.data ?? []).map((g) => g.garmentId));
+
+  const days = trip.data
+    ? enumerateDates(trip.data.startDate, trip.data.endDate).map((date) => {
+        const snapshot = weatherByDate.get(date);
+        const outfit = outfitById.get(outfitByDate.get(date) ?? '') ?? null;
+        const garments = (outfit?.items ?? []).flatMap((item) => byId.get(item.garmentId) ?? []);
+        return {
+          date,
+          label: formatTripDay(date),
+          forecast: formatForecast(snapshot, units),
+          weather: toDayWeather(snapshot),
+          outfit,
+          warning: garments.length > 0 ? missingForWeather(garments, toDayWeather(snapshot)) : null,
+        };
+      })
+    : [];
+
+  return {
+    trip,
+    days,
+    packedIds,
+    insight:
+      packed.isSuccess && packedIds.size > 0
+        ? packingInsight(wardrobe.data ?? [], packedIds, days)
+        : null,
+  };
+}
+
+/** Automatic suitcase: propose a look per day from the wardrobe, show it, apply or
+ *  discard it. Computed on the device; nothing is saved until it is applied. */
+export function useTripPlanner(userId: string, tripId: string) {
+  const { trip, days } = useTripOverview(userId, tripId);
+  const wardrobe = useGarments(userId);
+  const styles = useStylePreferences(userId);
+  const apply = useApplyTripPlan();
+  const [plan, setPlan] = useState<TripPlan | null>(null);
   const garmentById = new Map((wardrobe.data ?? []).map((g) => [g.id, g]));
-  const forecastByDate = new Map((weather.data ?? []).map((w) => [w.date, w]));
 
   const generate = () => {
-    if (!trip.data) return;
-    setApplied(false);
-    plan.mutate({
-      dates: enumerateDates(trip.data.startDate, trip.data.endDate),
-      garmentIds: (wardrobe.data ?? []).map((g) => g.id),
-    });
+    apply.reset();
+    setPlan(
+      planTripOutfits(
+        wardrobe.data ?? [],
+        days,
+        (styles.data ?? []).map((s) => s.tag),
+      ),
+    );
   };
 
-  const result = plan.data;
   let view: TripPlanView;
-  if (applied) view = { status: 'applied' };
-  else if (plan.isPending) view = { status: 'loading' };
-  else if (plan.isError) view = { status: 'unavailable' };
-  else if (!result) view = { status: 'idle' };
-  else if (result.status !== 'ok') view = { status: result.status };
+  if (apply.isSuccess) view = { status: 'applied' };
+  else if (!plan) view = { status: 'idle' };
+  else if (plan.days.length === 0) view = { status: 'empty' };
   else {
     view = {
       status: 'ready',
-      packingCount: result.plan.packing.length,
-      days: result.plan.days.map((day) => ({
+      packingCount: plan.packing.length,
+      uncovered: days.length - plan.days.length,
+      days: plan.days.map((day) => ({
         date: day.date,
         label: formatTripDay(day.date),
-        forecast: formatForecast(forecastByDate.get(day.date)),
+        forecast: days.find(({ date }) => date === day.date)?.forecast ?? null,
         note: day.note,
-        garments: day.garmentIds.flatMap((id) => {
+        garments: day.garments.flatMap(({ id }) => {
           const garment = garmentById.get(id);
           return garment ? [{ id, name: garment.name, thumbnailUrl: garment.thumbnailUrl }] : [];
         }),
@@ -70,22 +129,18 @@ export function useTripPlanner(userId: string, tripId: string) {
 
   return {
     view,
-    canGenerate: Boolean(trip.data) && wardrobe.isSuccess,
+    canGenerate: trip.isSuccess && wardrobe.isSuccess,
     generate,
     applyPlan: () => {
-      if (result?.status !== 'ok' || !trip.data) return;
-      apply.mutate(
-        { plan: result.plan, destination: trip.data.destination },
-        { onSuccess: () => setApplied(true) },
-      );
+      if (plan && trip.data) apply.mutate({ trip: trip.data, plan });
     },
     isApplying: apply.isPending,
     applyError: apply.isError
-      ? 'No se pudo aplicar la maleta. Revisa el viaje e inténtalo de nuevo.'
+      ? 'No se pudo aplicar la maleta y no se ha cambiado nada. Inténtalo de nuevo.'
       : null,
     discard: () => {
-      plan.reset();
-      setApplied(false);
+      apply.reset();
+      setPlan(null);
     },
   };
 }

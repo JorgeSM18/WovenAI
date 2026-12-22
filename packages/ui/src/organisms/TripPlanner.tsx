@@ -1,62 +1,88 @@
 import { Image } from 'expo-image';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 import { Button } from '../atoms/Button';
 import { Text } from '../atoms/Text';
-import { cn } from '../utils/cn';
 import { CollectionChipRow } from '../molecules/CollectionChipRow';
-
-export type PackableGarment = { id: string; name: string; thumbnailUrl: string | null };
+import { InsightBanner } from '../molecules/InsightBanner';
+import { GarmentPicker, GarmentTile, type PickableGarment } from './GarmentPicker';
+import { OutfitCanvas, type OutfitCanvasItem } from './OutfitCanvas';
 
 export type TripPackingSectionProps = {
-  garments: PackableGarment[];
+  /** The whole wardrobe. */
+  garments: PickableGarment[];
   packedIds: Set<string>;
   onToggle: (garmentId: string, isPacked: boolean) => void;
+  /** What the suitcase lacks for the forecast. */
+  insight?: { text: string; garmentId: string | null } | null;
+  error?: string | null;
 };
 
-/** Trip luggage: tap a garment to add it to / remove it from the suitcase. */
-export function TripPackingSection({ garments, packedIds, onToggle }: TripPackingSectionProps) {
+/** Trip luggage: what's in the suitcase, what it lacks, and the wardrobe to add from. */
+export function TripPackingSection({
+  garments,
+  packedIds,
+  onToggle,
+  insight,
+  error,
+}: TripPackingSectionProps) {
+  const [picking, setPicking] = useState(false);
+  const packed = garments.filter((garment) => packedIds.has(garment.id));
+  const missingId = insight?.garmentId;
   return (
     <View className="gap-sm">
-      <Text variant="label-caps" className="text-on-surface-variant">
-        Equipaje ({packedIds.size})
+      <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
+        Equipaje ({packed.length})
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        <View className="flex-row gap-sm">
-          {garments.map((garment) => {
-            const isPacked = packedIds.has(garment.id);
-            return (
-              <Pressable
-                key={garment.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${isPacked ? 'Quitar' : 'Añadir'} ${garment.name}`}
-                accessibilityState={{ selected: isPacked }}
-                onPress={() => onToggle(garment.id, isPacked)}
-                style={{ width: 72 }}
-              >
-                <View
-                  className={cn(
-                    'aspect-[3/4] overflow-hidden rounded-lg bg-garment-backdrop',
-                    isPacked && 'border-2 border-primary',
-                  )}
-                >
-                  {garment.thumbnailUrl ? (
-                    <Image
-                      source={{ uri: garment.thumbnailUrl }}
-                      contentFit="contain"
-                      cachePolicy="memory-disk"
-                      style={{ width: '100%', height: '100%' }}
-                    />
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
+      {insight ? (
+        <InsightBanner
+          icon="weather-partly-rainy"
+          text={insight.text}
+          actionLabel={missingId ? 'Añadir a la maleta' : undefined}
+          onAction={missingId ? () => onToggle(missingId, false) : undefined}
+        />
+      ) : null}
+      {error ? (
+        <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+      {packed.length > 0 ? (
+        <View className="flex-row flex-wrap gap-sm">
+          {packed.map((garment) => (
+            <GarmentTile
+              key={garment.id}
+              garment={garment}
+              selected
+              label={`Quitar ${garment.name} de la maleta`}
+              onPress={() => onToggle(garment.id, true)}
+            />
+          ))}
         </View>
-      </ScrollView>
+      ) : (
+        <Text variant="body-md" className="text-on-surface-variant">
+          La maleta está vacía.
+        </Text>
+      )}
+      <Button
+        label={picking ? 'Cerrar el armario' : 'Añadir prendas'}
+        variant="secondary"
+        accessibilityState={{ expanded: picking }}
+        onPress={() => setPicking(!picking)}
+      />
+      {picking ? (
+        <GarmentPicker
+          garments={garments}
+          selectedIds={[...packedIds]}
+          onToggle={(id) => onToggle(id, packedIds.has(id))}
+        />
+      ) : null}
     </View>
   );
 }
+
+const NO_LOOK = '__none__';
 
 export type TripDayRowProps = {
   /** Display label of the day (e.g. "12 oct"). */
@@ -64,8 +90,11 @@ export type TripDayRowProps = {
   /** Formatted forecast ("18°C · Lluvia"), if any. */
   forecast: string | null;
   outfits: { id: string; name: string }[];
-  selectedOutfitId: string | null;
-  onSelectOutfit: (outfitId: string) => void;
+  selected: { id: string; name: string; items: OutfitCanvasItem[] } | null;
+  /** Why the look doesn't cover the day's weather ("Look incompleto"). */
+  warning?: string | null;
+  /** `null` leaves the day without a look. */
+  onSelectOutfit: (outfitId: string | null) => void;
 };
 
 /** One day of the trip: its forecast and the look assigned to it. */
@@ -73,35 +102,45 @@ export function TripDayRow({
   label,
   forecast,
   outfits,
-  selectedOutfitId,
+  selected,
+  warning,
   onSelectOutfit,
 }: TripDayRowProps) {
-  const selected = outfits.find((outfit) => outfit.id === selectedOutfitId);
   return (
-    <View className="gap-xs">
-      <Text variant="body-lg" className="text-on-surface">
-        {label}
-        {selected ? ` · ${selected.name}` : ''}
-      </Text>
-      {forecast ? (
-        <Text variant="body-md" className="text-on-surface-variant">
-          {forecast}
+    <View className="flex-row gap-sm border-t border-outline-variant pt-sm">
+      <View className="aspect-[3/4] w-20 self-start overflow-hidden rounded-lg bg-garment-backdrop">
+        {selected ? <OutfitCanvas items={selected.items} /> : null}
+      </View>
+      <View className="flex-1 gap-xs">
+        <Text variant="body-lg" className="text-on-surface">
+          {[label, forecast].filter(Boolean).join(' · ')}
         </Text>
-      ) : null}
-      <CollectionChipRow
-        items={outfits.map((outfit) => ({ value: outfit.id, label: outfit.name }))}
-        selected={selectedOutfitId}
-        onSelect={onSelectOutfit}
-      />
+        <Text variant="body-md" className="text-on-surface-variant" numberOfLines={1}>
+          {selected?.name ?? 'Sin look'}
+        </Text>
+        {warning ? (
+          <Text variant="body-md" className="text-error">
+            Look incompleto. {warning}
+          </Text>
+        ) : null}
+        {outfits.length > 0 ? (
+          <CollectionChipRow
+            items={[
+              { value: NO_LOOK, label: 'Sin look' },
+              ...outfits.map((outfit) => ({ value: outfit.id, label: outfit.name })),
+            ]}
+            selected={selected?.id ?? NO_LOOK}
+            onSelect={(value) => onSelectOutfit(value === NO_LOOK ? null : value)}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
 
-type PlanGarment = { id: string; name: string; thumbnailUrl: string | null };
-
 /** Same shape as @woven/data's TripPlanView (ui can't depend on data). */
 export type TripPlanSectionView =
-  | { status: 'idle' | 'loading' | 'unavailable' | 'not_enough_garments' | 'empty' | 'applied' }
+  | { status: 'idle' | 'empty' | 'applied' }
   | {
       status: 'ready';
       days: {
@@ -109,9 +148,11 @@ export type TripPlanSectionView =
         label: string;
         forecast: string | null;
         note: string | null;
-        garments: PlanGarment[];
+        garments: PickableGarment[];
       }[];
       packingCount: number;
+      /** Trip days no look could be made for. */
+      uncovered: number;
     };
 
 export type TripPlanSectionProps = {
@@ -125,13 +166,12 @@ export type TripPlanSectionProps = {
 };
 
 const PLAN_MESSAGES = {
-  unavailable: 'La IA no está disponible ahora. Puedes preparar la maleta a mano más abajo.',
-  not_enough_garments: 'Añade al menos dos prendas a tu armario para que la IA prepare la maleta.',
-  empty: 'La IA no encontró una combinación con tus prendas. Inténtalo de nuevo.',
-  applied: '¡Listo! Los looks de cada día y el equipaje ya están en el viaje.',
+  empty:
+    'Para proponerte looks hace falta al menos una parte de arriba y una de abajo, o un vestido.',
+  applied: 'Listo: los looks de cada día y el equipaje ya están en el viaje.',
 } as const;
 
-/** "Maleta con IA": one look per day from the user's wardrobe, reusing garments
+/** "Maleta automática": one look per day from the user's wardrobe, reusing garments
  *  to keep the suitcase small. Nothing is saved until the user applies it. */
 export function TripPlanSection({
   view,
@@ -148,22 +188,15 @@ export function TripPlanSection({
       accessibilityLiveRegion="polite"
     >
       <View className="gap-base">
-        <Text variant="title-sm" className="text-on-surface">
-          Maleta con IA
+        <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
+          Maleta automática
         </Text>
         <Text variant="body-md" className="text-on-surface-variant">
           Un look para cada día según el tiempo, reutilizando prendas para llevar lo justo.
         </Text>
       </View>
 
-      {view.status === 'loading' ? (
-        <View className="flex-row items-center gap-sm">
-          <ActivityIndicator />
-          <Text variant="body-md" className="text-on-surface-variant">
-            Preparando tu maleta…
-          </Text>
-        </View>
-      ) : view.status === 'ready' ? (
+      {view.status === 'ready' ? (
         <>
           {view.days.map((day) => (
             <View key={day.date} className="gap-xs">
@@ -182,14 +215,14 @@ export function TripPlanSection({
                     <View
                       key={garment.id}
                       accessibilityLabel={garment.name}
-                      className="aspect-[3/4] overflow-hidden rounded-lg bg-garment-backdrop"
-                      style={{ width: 56 }}
+                      className="aspect-[3/4] w-16 overflow-hidden rounded-lg bg-garment-backdrop"
                     >
                       {garment.thumbnailUrl ? (
                         <Image
                           source={{ uri: garment.thumbnailUrl }}
                           contentFit="contain"
                           cachePolicy="memory-disk"
+                          accessibilityLabel={garment.name}
                           style={{ width: '100%', height: '100%' }}
                         />
                       ) : null}
@@ -199,31 +232,29 @@ export function TripPlanSection({
               </ScrollView>
             </View>
           ))}
-          <Text variant="label-caps" className="text-on-surface-variant">
-            Llevarás {view.packingCount} {view.packingCount === 1 ? 'prenda' : 'prendas'}
+          <Text variant="body-md" className="text-on-surface">
+            Llevarás {view.packingCount} {view.packingCount === 1 ? 'prenda' : 'prendas'}.
+            {view.uncovered > 0
+              ? ` Quedan ${view.uncovered} ${view.uncovered === 1 ? 'día' : 'días'} sin look.`
+              : ''}
+          </Text>
+          <Text variant="body-md" className="text-on-surface-variant">
+            Al aplicarla se cambian los looks de estos días y se añaden las prendas a la maleta.
           </Text>
           {applyError ? (
             <Text variant="body-md" className="text-error">
               {applyError}
             </Text>
           ) : null}
-          <Button
-            label={isApplying ? 'Aplicando…' : 'Aplicar al viaje'}
-            disabled={isApplying}
-            onPress={onApply}
-          />
-          <View className="flex-row gap-sm">
+          <View className="flex-row flex-wrap gap-sm">
             <Button
-              label="Otra propuesta"
-              variant="secondary"
-              className="flex-1"
+              label={isApplying ? 'Aplicando…' : 'Aplicar al viaje'}
               disabled={isApplying}
-              onPress={onGenerate}
+              onPress={onApply}
             />
             <Button
               label="Descartar"
               variant="secondary"
-              className="flex-1"
               disabled={isApplying}
               onPress={onDiscard}
             />
@@ -232,15 +263,12 @@ export function TripPlanSection({
       ) : (
         <>
           {view.status !== 'idle' ? (
-            <Text
-              variant="body-md"
-              className={view.status === 'applied' ? 'text-on-surface' : 'text-on-surface-variant'}
-            >
+            <Text variant="body-md" className="text-on-surface">
               {PLAN_MESSAGES[view.status]}
             </Text>
           ) : null}
           <Button
-            label={view.status === 'idle' ? 'Preparar maleta con IA' : 'Volver a preparar'}
+            label={view.status === 'idle' ? 'Preparar maleta' : 'Volver a preparar'}
             variant={view.status === 'idle' ? 'primary' : 'secondary'}
             disabled={!canGenerate}
             onPress={onGenerate}
