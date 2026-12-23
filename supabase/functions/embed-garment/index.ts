@@ -3,14 +3,8 @@
 // garment.embedding. Text queries share the same space (see search-garments).
 import { z } from 'npm:zod@3';
 
-import { HttpError, serveJson } from '../_shared/http.ts';
-import {
-  analysisSchema,
-  callVision,
-  downloadImage,
-  takeQuota,
-  toVector,
-} from '../_shared/vision.ts';
+import { HttpError, serveJson, takeQuota } from '../_shared/http.ts';
+import { analysisSchema, callVision, downloadImage, toVector } from '../_shared/vision.ts';
 
 serveJson(z.object({ garment_id: z.string().uuid() }), async (body, caller) => {
   const { client } = caller;

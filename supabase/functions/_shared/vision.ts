@@ -29,13 +29,6 @@ export const analysisSchema = z.object({
 /** pgvector literal of an embedding. */
 export const toVector = (embedding: number[]): string => `[${embedding.join(',')}]`;
 
-/** Counts one use of the AI and rejects it over the hourly limit (AI-003). */
-export async function takeQuota({ client }: Caller, fn: 'process' | 'analyze' | 'search') {
-  const { data, error } = await client.rpc('take_ai_quota', { p_fn: fn });
-  if (error) throw new HttpError(500, 'quota_failed');
-  if (!data) throw new HttpError(429, 'rate_limited');
-}
-
 /** Downloads an image of the caller (RLS + Storage policies apply). */
 export async function downloadImage({ client }: Caller, storagePath: string): Promise<Blob> {
   const { data, error } = await client.storage.from(BUCKET).download(stripBucket(storagePath));

@@ -8,6 +8,10 @@
 - Ejecutado: `pnpm lint` ✅ · `pnpm typecheck` ✅ · `pnpm test` ✅ (80 tests en 6 paquetes: core 36, api 19, data 13, store 7, config 3, analytics 2). Lint y typecheck salieron de la caché de Turbo (mismo árbol).
 - **No ejecutado:** la app Expo (no hay dispositivo/emulador en este entorno), las Edge Functions (Deno) ni la BD local de Woven (los contenedores Docker activos son de otro proyecto, y arrancarla aplicaría migraciones, cosa que pediste no hacer). Por eso **ningún flujo se marca "Completa"**: lo que tiene el código entero sin fallos visibles aparece como **"No verificada (código completo)"**.
 
+> **Actualización 2026-12-23 (T-1301).** Auditoría de seguridad, privacidad y web en
+> [`docs/SECURITY`](../SECURITY/01-auditoria.md). Corrige dos fallos de la versión anterior: eliminar la cuenta
+> fallaba si había looks (ACC-001) y la web de producción salía en blanco. OPS-002 incluye ahora la migración `0018`.
+
 > **Actualización 2026-12-22 (rama `feat/T-1300-beta-completa`). Estado vigente.** Probado en local con
 > Supabase, Edge Functions y el servicio de visión reales, y la web en navegador. **La app móvil compila,
 > pero no se ha ejecutado en ningún dispositivo.** Nada de esto está desplegado en el proyecto hosted.

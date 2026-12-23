@@ -14,7 +14,7 @@ export type ProfileEditFormProps = {
   onSave: (input: {
     username: string;
     homeCity: string | null;
-    password: string | null;
+    password: { next: string; current: string } | null;
   }) => Promise<void>;
 };
 
@@ -24,6 +24,7 @@ export function ProfileEditForm({ initialUsername, initialCity, onSave }: Profil
   const [city, setCity] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,7 +36,7 @@ export function ProfileEditForm({ initialUsername, initialCity, onSave }: Profil
   }, [initialCity]);
 
   const save = async () => {
-    const error = validateProfileEdit({ username, password, confirm });
+    const error = validateProfileEdit({ username, password, confirm, currentPassword });
     if (error) {
       setMessage({ text: error, isError: true });
       return;
@@ -46,10 +47,11 @@ export function ProfileEditForm({ initialUsername, initialCity, onSave }: Profil
       await onSave({
         username: username.trim(),
         homeCity: city.trim() || null,
-        password: password.length > 0 ? password : null,
+        password: password.length > 0 ? { next: password, current: currentPassword } : null,
       });
       setPassword('');
       setConfirm('');
+      setCurrentPassword('');
       setMessage({ text: 'Cambios guardados.', isError: false });
     } catch (error) {
       setMessage({ text: authErrorMessage(error), isError: true });
@@ -103,6 +105,16 @@ export function ProfileEditForm({ initialUsername, initialCity, onSave }: Profil
           autoCapitalize="none"
           autoComplete="new-password"
         />
+        {password.length > 0 ? (
+          <Input
+            label="Contraseña actual"
+            value={currentPassword}
+            onChangeText={setCurrentPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+          />
+        ) : null}
       </View>
 
       {message ? (

@@ -42,9 +42,13 @@ export function createAuthService(client: WovenClient) {
       void (active ? auth.startAutoRefresh() : auth.stopAutoRefresh());
     },
 
-    /** Updates the signed-in user's password. */
-    async updatePassword(newPassword: string): Promise<void> {
-      const { error } = await auth.updateUser({ password: newPassword });
+    /** Updates the signed-in user's password. The server asks for the current one, so an
+     *  open session isn't enough to take the account; only a recovery link skips it. */
+    async updatePassword(newPassword: string, currentPassword?: string): Promise<void> {
+      const { error } = await auth.updateUser({
+        password: newPassword,
+        ...(currentPassword ? { current_password: currentPassword } : {}),
+      });
       if (error) throw error;
     },
 

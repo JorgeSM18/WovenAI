@@ -3,8 +3,8 @@
 // caller's garments by similarity with the `search_garments` RPC (RLS-scoped).
 import { z } from 'npm:zod@3';
 
-import { HttpError, serveJson } from '../_shared/http.ts';
-import { callVision, embeddingSchema, takeQuota, toVector } from '../_shared/vision.ts';
+import { HttpError, serveJson, takeQuota } from '../_shared/http.ts';
+import { callVision, embeddingSchema, toVector } from '../_shared/vision.ts';
 
 const bodySchema = z.object({
   query: z.string().trim().min(1).max(200),

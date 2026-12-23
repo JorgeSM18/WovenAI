@@ -1,7 +1,7 @@
 import { useAuth, useNeedsOnboarding, useOrphanCleanup, usePendingImageWork } from '@woven/data';
 import { usePhotoQueue } from '@woven/store';
 import { BottomNavBar, Icon, IconButton, MAIN_NAV_ITEMS, TopNavBar } from '@woven/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useWindowDimensions, View } from 'react-native';
 
@@ -48,6 +48,15 @@ export function AppLayout() {
   if (isAuthenticated && !hadSession) setHadSession(true);
   const needsOnboarding = useNeedsOnboarding(userId);
 
+  // Opening another page moves keyboard and screen reader focus to its content.
+  const main = useRef<View>(null);
+  const lastPath = useRef(location.pathname);
+  useEffect(() => {
+    if (lastPath.current === location.pathname) return;
+    lastPath.current = location.pathname;
+    main.current?.focus();
+  }, [location.pathname]);
+
   if (isLoading) return null;
   if (isRecovering) return <Navigate to="/login" replace />;
   if (!isAuthenticated) {
@@ -67,7 +76,7 @@ export function AppLayout() {
   if (width < TOP_NAV_MIN_WIDTH) {
     return (
       <View className="flex-1 bg-background">
-        <View className="flex-1">
+        <View ref={main} role="main" tabIndex={-1} className="flex-1 outline-none">
           <Outlet />
         </View>
         <BottomNavBar items={MAIN_NAV_ITEMS} activeKey={activeKey} onSelect={go} />
@@ -91,7 +100,12 @@ export function AppLayout() {
           />
         }
       />
-      <View className="w-full max-w-5xl flex-1 self-center">
+      <View
+        ref={main}
+        role="main"
+        tabIndex={-1}
+        className="w-full max-w-5xl flex-1 self-center outline-none"
+      >
         <Outlet />
       </View>
     </View>

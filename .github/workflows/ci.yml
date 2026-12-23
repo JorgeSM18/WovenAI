@@ -13,6 +13,20 @@ permissions:
   contents: read
 
 jobs:
+  security:
+    name: Secrets · Vulnerable dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No secrets in the whole history
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --no-banner --redact
+      - uses: pnpm/action-setup@v4
+      # The accepted ones below critical are listed in docs/SECURITY/01-auditoria.md.
+      - name: No critical vulnerabilities
+        run: pnpm audit --prod --audit-level critical
+
   verify:
     name: Format · Lint · Typecheck · Test · Build
     runs-on: ubuntu-latest
@@ -40,3 +54,15 @@ jobs:
       - name: Lint, typecheck, test, build
         # `--affected` on PRs (compares against main); full run on push to main.
         run: pnpm exec turbo run lint typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+
+      # Compiling isn't enough: dependencies have left the production page blank before.
+      - name: The production web renders
+        env:
+          VITE_SUPABASE_URL: https://example.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: test
+        run: |
+          pnpm --filter web build
+          pnpm --filter web exec vite preview --port 4173 --strictPort &
+          sleep 5
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=10000 \
+            --dump-dom http://localhost:4173/ | grep "Crear una cuenta" > /dev/null

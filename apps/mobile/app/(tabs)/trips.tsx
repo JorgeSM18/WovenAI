@@ -29,7 +29,7 @@ export default function TripsScreen() {
       <AppHeader trailing={<ProfileHeaderButton />} />
 
       <View className="gap-base px-md pt-md">
-        <Text variant="headline-lg-mobile" className="text-on-surface">
+        <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
           Tus viajes
         </Text>
         {trips.isSuccess ? (

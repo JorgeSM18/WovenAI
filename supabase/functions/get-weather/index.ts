@@ -3,7 +3,7 @@
 // Weather is a complement: any failure returns what is cached, or nothing.
 import { z } from 'npm:zod@3';
 
-import { HttpError, serveJson, type Caller } from '../_shared/http.ts';
+import { HttpError, serveJson, takeQuota, type Caller } from '../_shared/http.ts';
 
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000;
 const TIMEOUT_MS = 8_000;
@@ -86,7 +86,8 @@ async function forecast(place: string, range: Record<string, string>): Promise<S
 const dayFromNow = (days: number) =>
   new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
-async function tripWeather({ client }: Caller, tripId: string): Promise<Snapshot[]> {
+async function tripWeather(caller: Caller, tripId: string): Promise<Snapshot[]> {
+  const { client } = caller;
   const { data: trip } = await client
     .from('trip')
     .select('destination, start_date, end_date')
@@ -108,6 +109,7 @@ async function tripWeather({ client }: Caller, tripId: string): Promise<Snapshot
   const end = [trip.end_date, dayFromNow(DAYS_AHEAD)].sort()[0];
   if (start > end) return cached; // too far away to have a forecast
   try {
+    await takeQuota(caller, 'weather');
     const snapshots = await forecast(trip.destination, { start_date: start, end_date: end });
     if (snapshots.length === 0) return cached;
     await client.from('weather_snapshot').delete().eq('trip_id', tripId);
@@ -123,6 +125,7 @@ async function tripWeather({ client }: Caller, tripId: string): Promise<Snapshot
 
 serveJson(bodySchema, async (body, caller) => {
   if ('trip_id' in body) return { snapshots: await tripWeather(caller, body.trip_id) };
+  await takeQuota(caller, 'weather');
   const snapshots = await forecast(body.city, { forecast_days: '1' }).catch((err: unknown) => {
     console.error('get-weather', err);
     return [];

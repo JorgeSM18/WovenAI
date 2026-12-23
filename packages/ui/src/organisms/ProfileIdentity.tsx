@@ -51,7 +51,7 @@ export function ProfileIdentity({
       {displayName === undefined ? (
         <Skeleton className="h-md w-40" />
       ) : (
-        <Text variant="headline-md" className="text-on-surface">
+        <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
           {displayName ?? '—'}
         </Text>
       )}

@@ -26,7 +26,7 @@ export function LoginPage() {
       className="flex-1 bg-background"
       contentContainerClassName="grow items-center justify-center p-md"
     >
-      <View className="w-full max-w-md">
+      <View role="main" className="w-full max-w-md">
         {isRecovering ? (
           <NewPasswordForm
             onSave={async (password) => {

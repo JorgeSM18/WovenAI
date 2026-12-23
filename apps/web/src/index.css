@@ -6,38 +6,51 @@
 @import '../../mobile/global.css';
 
 /* Hanken Grotesk under the family names the Tailwind preset uses (the same
- * names expo-font registers on mobile), from the package mobile already uses. */
+ * names expo-font registers on mobile): @expo-google-fonts' files as WOFF2 (OFL 1.1). */
 @font-face {
   font-family: 'HankenGrotesk_300Light';
-  src: url('@expo-google-fonts/hanken-grotesk/300Light/HankenGrotesk_300Light.ttf');
+  src: url('./fonts/HankenGrotesk_300Light.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'HankenGrotesk_400Regular';
-  src: url('@expo-google-fonts/hanken-grotesk/400Regular/HankenGrotesk_400Regular.ttf');
+  src: url('./fonts/HankenGrotesk_400Regular.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'HankenGrotesk_500Medium';
-  src: url('@expo-google-fonts/hanken-grotesk/500Medium/HankenGrotesk_500Medium.ttf');
+  src: url('./fonts/HankenGrotesk_500Medium.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'HankenGrotesk_600SemiBold';
-  src: url('@expo-google-fonts/hanken-grotesk/600SemiBold/HankenGrotesk_600SemiBold.ttf');
+  src: url('./fonts/HankenGrotesk_600SemiBold.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'HankenGrotesk_700Bold';
-  src: url('@expo-google-fonts/hanken-grotesk/700Bold/HankenGrotesk_700Bold.ttf');
+  src: url('./fonts/HankenGrotesk_700Bold.woff2') format('woff2');
   font-display: swap;
 }
 
-/* Glyph font for the Icon atom (@expo/vector-icons' MaterialCommunityIcons). */
+/* Glyph font of the Icon atom (Material Community Icons, Apache-2.0). The browser only
+ * downloads the second file (3 KB), with the icons in use; an icon missing from its range
+ * still works, through the full font (350 KB). To regenerate it: pyftsubset --unicodes. */
 @font-face {
   font-family: 'material-community';
-  src: url('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/MaterialCommunityIcons.ttf');
+  src: url('./fonts/MaterialCommunityIcons.woff2') format('woff2');
   font-display: block;
+}
+@font-face {
+  font-family: 'material-community';
+  src: url('./fonts/MaterialCommunityIcons.subset.woff2') format('woff2');
+  font-display: block;
+  unicode-range:
+    U+F0004, U+F0013, U+F0026, U+F05D6, U+F003E, U+F0040, U+F0045, U+F004D, U+F0054, U+F005D,
+    U+F158B, U+F158C, U+F0E18, U+F0693, U+F15DA, U+F0D5D, U+F012C, U+F0140, U+F0141, U+F0142,
+    U+F0156, U+F06D1, U+F06D0, U+F0241, U+F0243, U+F02D1, U+F02D5, U+F02DC, U+F02DE, U+F0BA7,
+    U+F02EF, U+F0336, U+F0343, U+F0349, U+F06EC, U+F06ED, U+F0415, U+F044E, U+F0465, U+F0467,
+    U+F0AE2, U+F0AE3, U+F0A7A, U+F053F, U+F054C, U+F0F90, U+F0F91, U+F0F33;
 }
 
 html,

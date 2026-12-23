@@ -136,5 +136,34 @@ select count(take_ai_quota('process')) from generate_series(1, 119);
 select ok(not take_ai_quota('process'), 'the call over the hourly limit is rejected');
 select ok(not take_ai_quota('nope'), 'an unknown function has no quota');
 
+-- --- Endurecimiento (0018) -------------------------------------------------------
+select ok(not take_ai_quota('upload') is null, 'uploads have a quota');
+select throws_ok($$update profile set email = 'victima@test.local' where id = auth.uid()$$,
+  '42501', null, 'the email in the profile is not editable');
+select throws_ok('delete from profile where id = auth.uid()',
+  '42501', null, 'nor can the profile be deleted on its own');
+select lives_ok($$update profile set display_name = 'Ana', theme_pref = 'dark' where id = auth.uid()$$,
+  'the preferences are');
+select throws_ok($$insert into brand (name, is_global, user_id) values ('Falsa', true, auth.uid())$$,
+  '42501', null, 'a user cannot publish a brand for everybody');
+select throws_ok($$update trip set destination = repeat('x', 201)$$,
+  '23514', null, 'text length is limited in the database');
+select ok(can_upload(), 'an account can upload');
+select throws_ok($$delete from garment where id = '20000000-0000-0000-0000-0000000000a2';
+  set constraints all immediate$$, '23503', null, 'a garment in use cannot be deleted directly');
+set constraints all deferred;
+reset role;
+select lives_ok($$delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
+  set constraints all immediate$$, 'an account with looks and trips can be deleted');
+select is_empty($$select 1 from garment where user_id = '00000000-0000-0000-0000-00000000000a'
+  union all select 1 from outfit where user_id = '00000000-0000-0000-0000-00000000000a'
+  union all select 1 from trip where user_id = '00000000-0000-0000-0000-00000000000a'$$,
+  'and nothing of it remains');
+set local role authenticated;
+select ok(not can_upload(), 'a deleted account cannot, even with a live token');
+set local role anon;
+select throws_ok('select orphan_images()', '42501', null, 'anon cannot call the functions');
+reset role;
+
 select * from finish();
 rollback;

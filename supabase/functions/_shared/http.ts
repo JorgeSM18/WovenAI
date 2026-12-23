@@ -29,6 +29,16 @@ export class HttpError extends Error {
 
 export type Caller = { client: SupabaseClient; userId: string };
 
+/** Counts one use of `fn` and rejects it over the user's hourly limit (AI-003). */
+export async function takeQuota(
+  { client }: Caller,
+  fn: 'process' | 'analyze' | 'search' | 'weather' | 'upload',
+): Promise<void> {
+  const { data, error } = await client.rpc('take_ai_quota', { p_fn: fn });
+  if (error) throw new HttpError(500, 'quota_failed');
+  if (!data) throw new HttpError(429, 'rate_limited');
+}
+
 /** Serves POST requests of signed-in users whose body matches `schema`. */
 export function serveJson<S extends z.ZodTypeAny>(
   schema: S,

@@ -1,0 +1,11 @@
+{
+  "name": "Woven",
+  "short_name": "Woven",
+  "description": "Tu armario digital: fotografía tus prendas y crea looks con lo que ya tienes.",
+  "lang": "es",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#fbf9f6",
+  "theme_color": "#fbf9f6",
+  "icons": [{ "src": "/icon.png", "sizes": "1024x1024", "type": "image/png" }]
+}

@@ -36,7 +36,7 @@ export default function OutfitsScreen() {
       <AppHeader trailing={<ProfileHeaderButton />} />
 
       <View className="gap-base px-md pt-md">
-        <Text variant="headline-lg-mobile" className="text-on-surface">
+        <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
           Tus looks
         </Text>
         {outfits.isSuccess ? (

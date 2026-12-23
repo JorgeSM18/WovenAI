@@ -23,7 +23,11 @@ export function EmptyStateTemplate({
   return (
     <View className={cn('flex-1 items-center justify-center gap-md bg-background p-lg', className)}>
       {icon}
-      <Text variant="headline-md" className="text-center text-on-surface">
+      <Text
+        variant="headline-md"
+        className="text-center text-on-surface"
+        accessibilityRole="header"
+      >
         {title}
       </Text>
       {description ? (

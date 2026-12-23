@@ -28,7 +28,12 @@ export function StudioPage() {
     <View className="flex-1">
       <View className="flex-row items-center gap-sm border-b border-outline-variant bg-surface px-md py-sm">
         <IconButton icon={<Icon name="close" />} accessibilityLabel="Cerrar" onPress={close} />
-        <Text variant="title-sm" className="flex-1 text-on-surface" accessibilityRole="header">
+        <Text
+          variant="title-sm"
+          className="flex-1 text-on-surface"
+          accessibilityRole="header"
+          aria-level={1}
+        >
           {draft.outfitId ? 'Editar look' : 'Crear un look'}
         </Text>
         <Button

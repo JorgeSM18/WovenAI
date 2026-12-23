@@ -26,7 +26,7 @@ export function DeleteAccountPanel({
 
   return (
     <View className="gap-lg">
-      <Text variant="headline-md" className="text-on-surface">
+      <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
         Esta acción es permanente
       </Text>
       <Text variant="body-lg" className="text-on-surface-variant">

@@ -11,7 +11,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@expo-google-fonts/hanken-grotesk": "^0.4.3",
     "@expo/vector-icons": "^15.0.2",
     "@tanstack/react-query": "^5.101.4",
     "@woven/api": "workspace:*",
@@ -25,7 +24,7 @@
     "react-native": "0.86.2",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-web": "^0.21.2",
-    "react-router": "^8.4.0"
+    "react-router": "^8.5.5"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",

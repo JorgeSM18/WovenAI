@@ -14,7 +14,10 @@ export function validateProfileEdit(input: {
   username: string;
   password: string;
   confirm: string;
+  currentPassword: string;
 }): string | null {
   if (input.username.trim().length === 0) return 'El nombre de usuario no puede estar vacío.';
-  return input.password.length > 0 ? validateNewPassword(input.password, input.confirm) : null;
+  if (input.password.length === 0) return null;
+  if (input.currentPassword.length === 0) return 'Escribe tu contraseña actual para cambiarla.';
+  return validateNewPassword(input.password, input.confirm);
 }

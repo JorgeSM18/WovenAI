@@ -28,7 +28,7 @@ export function OutfitsPage() {
   const header = (
     <View className="flex-row items-end justify-between gap-md pb-sm">
       <View className="flex-1 gap-base">
-        <Text variant="headline-lg-mobile" className="text-on-surface">
+        <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
           Tus looks
         </Text>
         {outfits.isSuccess ? (

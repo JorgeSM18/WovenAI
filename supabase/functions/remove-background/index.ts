@@ -12,8 +12,8 @@
 import { decodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { z } from 'npm:zod@3';
 
-import { HttpError, serveJson } from '../_shared/http.ts';
-import { callVision, downloadImage, takeQuota } from '../_shared/vision.ts';
+import { HttpError, serveJson, takeQuota } from '../_shared/http.ts';
+import { callVision, downloadImage } from '../_shared/vision.ts';
 
 const BUCKET = 'images';
 const VERSION = 'v2';
