@@ -50,6 +50,8 @@ describe('createAuthService', () => {
 
     await expect(service.updatePassword('newpw')).resolves.toBeUndefined();
     expect(updateUser).toHaveBeenCalledWith({ password: 'newpw' });
+    await service.updatePassword('newpw', 'oldpw');
+    expect(updateUser).toHaveBeenLastCalledWith({ password: 'newpw', current_password: 'oldpw' });
 
     const failing = createAuthService(
       clientWith({ updateUser: vi.fn().mockResolvedValue({ data: {}, error: authError }) }),

@@ -3,8 +3,8 @@
 // background gets no color: the background would count as the garment.
 import { z } from 'npm:zod@3';
 
-import { HttpError, serveJson } from '../_shared/http.ts';
-import { analysisSchema, callVision, downloadImage, takeQuota } from '../_shared/vision.ts';
+import { HttpError, serveJson, takeQuota } from '../_shared/http.ts';
+import { analysisSchema, callVision, downloadImage } from '../_shared/vision.ts';
 
 // Under this probability the attribute is left for the user to fill in.
 const MIN_CONFIDENCE: Record<string, number> = {

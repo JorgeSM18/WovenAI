@@ -825,6 +825,7 @@ export type Database = {
         Args: { p_date: string; p_outfit: string; p_trip: string }
         Returns: string
       }
+      can_upload: { Args: never; Returns: boolean }
       delete_garment: { Args: { g: string }; Returns: string[] }
       orphan_images: { Args: never; Returns: string[] }
       save_collection: {

@@ -10,13 +10,15 @@ píxeles, así que el color, el estampado y los logos son siempre los de la foto
 """
 
 import base64
+import hmac
 import io
 import os
 import threading
 
 import numpy as np
 import openvino as ov
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse
 from PIL import Image, ImageFilter, ImageOps
 from pydantic import BaseModel, Field
 from pymatting import estimate_foreground_ml
@@ -35,7 +37,8 @@ THUMB = (360, 480)
 MAX_FILL = (0.94, 0.88)  # ancho y alto máximos de la prenda en el lienzo
 MAX_AREA = 0.42  # superficie máxima: iguala el tamaño visual de prendas compactas y abiertas
 
-app = FastAPI(title="woven-vision")
+# Sin /docs ni /openapi.json: no hay por qué describir la API a quien la encuentre.
+app = FastAPI(title="woven-vision", docs_url=None, redoc_url=None, openapi_url=None)
 # Una inferencia a la vez: así el pico de memoria no depende de cuántos llamen.
 _lock = threading.Lock()
 
@@ -304,8 +307,19 @@ def main_color(image: Image.Image) -> str:
 
 
 def authorize(authorization: str | None = Header(None)) -> None:
-    if TOKEN and authorization != f"Bearer {TOKEN}":
+    # Comparación en tiempo constante: el tiempo de respuesta no da pistas del token.
+    expected = f"Bearer {TOKEN}".encode()
+    if TOKEN and not hmac.compare_digest((authorization or "").encode(), expected):
         raise HTTPException(401, "unauthorized")
+
+
+@app.middleware("http")
+async def limit_body(request: Request, call_next):
+    """Rechaza por su tamaño declarado, antes de leer nada (margen: el sobre multipart)."""
+    size = request.headers.get("content-length", "")
+    if request.method == "POST" and not (size.isdigit() and int(size) <= MAX_BYTES + 64 * 1024):
+        return JSONResponse({"detail": "too_large"}, status_code=413)
+    return await call_next(request)
 
 
 def read_image(file: UploadFile) -> Image.Image:

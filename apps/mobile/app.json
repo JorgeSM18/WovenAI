@@ -16,17 +16,26 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Woven usa la cámara para fotografiar tus prendas."
+          "cameraPermission": "Woven usa la cámara para fotografiar tus prendas.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Woven accede a las fotos que elijas para añadir tus prendas."
+          "photosPermission": "Woven accede a las fotos que elijas para añadir tus prendas.",
+          "microphonePermission": false
         }
       ],
       "expo-image",
@@ -44,14 +53,27 @@
       "typedRoutes": true
     },
     "ios": {
-      "bundleIdentifier": "com.woven.app"
+      "bundleIdentifier": "com.woven.app",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false,
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "android": {
       "package": "com.woven.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1c1917"
-      }
+      },
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     }
   }
 }

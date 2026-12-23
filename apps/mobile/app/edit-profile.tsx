@@ -28,7 +28,7 @@ export default function EditProfileScreen() {
               initialCity={profile.data.homeCity}
               onSave={async ({ username, homeCity, password }) => {
                 await update.mutateAsync({ displayName: username, homeCity });
-                if (password) await authService.updatePassword(password);
+                if (password) await authService.updatePassword(password.next, password.current);
                 router.back();
               }}
             />

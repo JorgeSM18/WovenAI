@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    # Expo and React Native move together with `expo install`, not one by one.
+    ignore:
+      - { dependency-name: 'expo*', update-types: ['version-update:semver-major'] }
+      - { dependency-name: 'react-native*' }
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+  - package-ecosystem: pip
+    directory: /services/rembg
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /services/rembg
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

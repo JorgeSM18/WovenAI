@@ -10,6 +10,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/config.toml'
       - 'supabase/tests/**'
+      - 'supabase/functions/**'
       - 'packages/api/src/generated/**'
   push:
     branches: [main]
@@ -17,6 +18,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/config.toml'
       - 'supabase/tests/**'
+      - 'supabase/functions/**'
       - 'packages/api/src/generated/**'
 
 concurrency:
@@ -51,6 +53,12 @@ jobs:
 
       - name: Isolation tests (RLS, RPC, Storage)
         run: pnpm exec supabase test db
+
+      - name: Security tests (attacks between two throwaway accounts)
+        run: |
+          eval "$(pnpm exec supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=')"
+          SUPABASE_URL=$API_URL SUPABASE_ANON_KEY=$ANON_KEY SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY \
+            node supabase/tests/security.e2e.mjs
 
       - name: Regenerate types from schema
         run: pnpm --filter @woven/api gen:types
