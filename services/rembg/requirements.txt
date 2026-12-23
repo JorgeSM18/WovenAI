@@ -1,6 +1,6 @@
 fastapi==0.162.4
 numpy==2.3.5
-openvino==2025.4.1
+openvino==2026.5.1
 pillow==12.3.0
 PyMatting==1.1.16
 python-multipart==0.0.33
