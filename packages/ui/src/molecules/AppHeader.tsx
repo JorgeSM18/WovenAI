@@ -24,7 +24,12 @@ export function AppHeader({ title = 'Woven', leading, trailing, className }: App
     >
       <View className="flex-row items-center gap-sm">
         {leading}
-        <Text variant="title-sm" className="text-on-surface">
+        <Text
+          variant="title-sm"
+          className="text-on-surface"
+          accessibilityRole="header"
+          aria-level={1}
+        >
           {title}
         </Text>
       </View>

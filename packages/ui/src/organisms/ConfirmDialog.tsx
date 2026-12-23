@@ -46,7 +46,7 @@ export function ConfirmDialog({
           accessibilityViewIsModal
           className="w-full max-w-sm gap-md rounded-xl bg-surface p-md"
         >
-          <Text variant="title-sm" className="text-on-surface">
+          <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
             {title}
           </Text>
           <Text variant="body-md" className="text-on-surface-variant">

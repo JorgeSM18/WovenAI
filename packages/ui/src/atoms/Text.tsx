@@ -22,6 +22,9 @@ export type TextVariant = keyof typeof VARIANT_CLASS;
 export type TextProps = RNTextProps & {
   variant?: TextVariant;
   className?: string;
+  /** Heading level on the web, with `accessibilityRole="header"`. By default the page's
+   *  title sizes are level 1 and the rest 2. */
+  'aria-level'?: number;
 };
 
 // True when className already sets a text color (a token role), so we don't add
@@ -32,10 +35,12 @@ const COLOR_RE =
 /** Typographic primitive. Renders Hanken Grotesk with a token-based scale. */
 export function Text({ variant = 'body-md', className, ...props }: TextProps) {
   const hasColor = className ? COLOR_RE.test(className) : false;
+  const level = props['aria-level'] ?? (/^(display|headline-lg)/.test(variant) ? 1 : 2);
   return (
     <RNText
       className={cn(VARIANT_CLASS[variant], !hasColor && 'text-on-surface', className)}
       {...props}
+      {...(props.accessibilityRole === 'header' ? { 'aria-level': level } : null)}
     />
   );
 }

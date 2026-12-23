@@ -30,7 +30,13 @@ export function FlowHeader({ title, onBack, trailing, className }: FlowHeaderPro
           onPress={onBack}
         />
       ) : null}
-      <Text variant="title-sm" className="flex-1 text-on-surface" numberOfLines={1}>
+      <Text
+        variant="title-sm"
+        className="flex-1 text-on-surface"
+        numberOfLines={1}
+        accessibilityRole="header"
+        aria-level={1}
+      >
         {title}
       </Text>
       {trailing}

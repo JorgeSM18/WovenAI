@@ -36,7 +36,11 @@ export function TripsPage() {
       <View className="gap-md p-md">
         <View className="flex-row items-end justify-between gap-md">
           <View className="flex-1 gap-base">
-            <Text variant="headline-lg-mobile" className="text-on-surface">
+            <Text
+              variant="headline-lg-mobile"
+              className="text-on-surface"
+              accessibilityRole="header"
+            >
               Tus viajes
             </Text>
             {trips.isSuccess ? (

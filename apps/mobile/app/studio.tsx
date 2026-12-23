@@ -33,7 +33,12 @@ export default function StudioScreen() {
         accessibilityLabel="Cerrar"
         onPress={() => router.back()}
       />
-      <Text variant="title-sm" className="flex-1 text-on-surface" accessibilityRole="header">
+      <Text
+        variant="title-sm"
+        className="flex-1 text-on-surface"
+        accessibilityRole="header"
+        aria-level={1}
+      >
         {draft.outfitId ? 'Editar look' : 'Crear un look'}
       </Text>
       <Button
