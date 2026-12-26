@@ -68,7 +68,7 @@ export function TripPackingSection({
       <Button
         label={picking ? 'Cerrar el armario' : 'Añadir prendas'}
         variant="secondary"
-        accessibilityState={{ expanded: picking }}
+        aria-expanded={picking}
         onPress={() => setPicking(!picking)}
       />
       {picking ? (

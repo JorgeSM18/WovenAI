@@ -9,7 +9,9 @@
     "./prettier": "./prettier.config.mjs",
     "./vitest": "./vitest.base.ts",
     "./tailwind-preset": "./tailwind-preset.cjs",
-    "./tsconfig.base.json": "./tsconfig.base.json"
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./vite-fix-production-deps": "./vite-fix-production-deps.ts",
+    "./async-hooks.shim": "./async-hooks.shim.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -21,7 +23,6 @@
   "dependencies": {
     "@eslint/js": "^9.17.0",
     "eslint-config-prettier": "^9.1.0",
-    "eslint-plugin-boundaries": "^5.0.1",
     "globals": "^15.14.0",
     "typescript-eslint": "^8.18.1"
   },

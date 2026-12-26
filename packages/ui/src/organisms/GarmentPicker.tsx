@@ -90,7 +90,6 @@ export function GarmentTile({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityState={{ selected }}
         onPress={onPress}
         onPressIn={disarm}
         onLongPress={drag ? arm : undefined}

@@ -138,7 +138,7 @@ export default function GarmentDetailScreen() {
       <ConfirmDialog
         visible={confirmingDelete}
         title="¿Eliminar esta prenda?"
-        message="Se quitará de tu armario. Los looks y viajes donde aparece la conservan."
+        message="Se quitará de tu armario y de tus maletas. Los looks donde aparece la conservan."
         confirmLabel="Eliminar"
         destructive
         isBusy={actions.isDeleting}

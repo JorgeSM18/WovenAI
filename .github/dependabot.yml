@@ -3,11 +3,21 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
-    # Expo and React Native move together with `expo install`, not one by one.
+    # Expo fixes the versions of these: `npx expo install --fix` in apps/mobile, not one by one.
+    # NativeWind 4 needs Tailwind 3, and typescript-eslint doesn't support TypeScript 7 yet.
     ignore:
-      - { dependency-name: 'expo*', update-types: ['version-update:semver-major'] }
+      - { dependency-name: 'expo*' }
+      - { dependency-name: 'react' }
+      - { dependency-name: 'react-dom' }
+      - { dependency-name: '@types/react*' }
       - { dependency-name: 'react-native*' }
+      - { dependency-name: '@react-native-community/*' }
+      - { dependency-name: '@shopify/flash-list' }
+      - { dependency-name: 'tailwindcss', update-types: ['version-update:semver-major'] }
+      - { dependency-name: 'typescript', update-types: ['version-update:semver-major'] }
     groups:
+      # Its packages only work with each other's same version.
+      storybook: { patterns: ['storybook', '@storybook/*'] }
       minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: pip
     directory: /services/rembg

@@ -5,11 +5,11 @@ import { ProgressBar } from './ProgressBar';
 const meta = {
   title: 'Atoms/ProgressBar',
   component: ProgressBar,
-  args: { value: 42 },
+  args: { label: 'Progreso', value: 42 },
 } satisfies Meta<typeof ProgressBar>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
-export const Full: Story = { args: { value: 100 } };
+export const Full: Story = { args: { label: 'Progreso', value: 100 } };

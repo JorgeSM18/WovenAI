@@ -29,7 +29,6 @@ export function Button({ label, variant = 'primary', className, disabled, ...pro
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       className={cn(
         'min-h-touch-target-min items-center justify-center rounded-full px-md active:opacity-70',

@@ -34,10 +34,17 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal
+      aria-label={title}
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onCancel}
+    >
       <View className="flex-1 items-center justify-center p-md">
         <Pressable
-          accessibilityLabel={cancelLabel}
+          aria-hidden
+          tabIndex={-1}
           onPress={onCancel}
           className="absolute inset-0 bg-scrim/50"
         />

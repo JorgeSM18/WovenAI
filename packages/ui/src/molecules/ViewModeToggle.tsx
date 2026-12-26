@@ -28,7 +28,6 @@ export function ViewModeToggle({ options, value, onChange, className }: ViewMode
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ checked: active }}
             aria-checked={active}
             onPress={() => onChange(option.value)}
             className={cn(

@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { fixProductionDeps } from '@woven/config/vite-fix-production-deps';
+import { defineConfig, loadEnv } from 'vite';
 
 import { sitePlugin } from './vite.site';
 
@@ -20,26 +21,6 @@ const extensions = [
   '.cjs',
   '.json',
 ];
-
-// Two dependencies that only break in the production build (the page stays blank):
-// - expo-modules-core installs `globalThis.expo` from a file its package.json lets Rollup drop.
-// - NativeWind's doctor.js has JSX in CommonJS: compiling it adds an `import`, so Rollup no
-//   longer converts its `exports`. The JSX is an installation check nobody calls.
-const fixProductionDeps: Plugin = {
-  name: 'woven-fix-production-deps',
-  enforce: 'pre',
-  apply: 'build',
-  transform(code, id) {
-    if (/expo-modules-core\/src\/index\.ts$/.test(id)) return { moduleSideEffects: true };
-    if (/react-native-css-interop\/dist\/doctor\.js$/.test(id)) {
-      return {
-        code: code.replace('<react-native-css-interop-jsx-pragma-check />', 'false'),
-        map: null,
-      };
-    }
-    return null;
-  },
-};
 
 // Renders the shared React Native design system (@woven/ui) on the web through
 // react-native-web + NativeWind (same approach as packages/ui/.storybook/main.ts).
@@ -62,10 +43,7 @@ export default defineConfig(({ mode }) => {
       // the libraries' own `.web` files, not a rewritten path.
       alias: [
         { find: /^react-native$/, replacement: 'react-native-web' },
-        {
-          find: /^node:async_hooks$/,
-          replacement: fileURLToPath(new URL('./src/shims/async_hooks.ts', import.meta.url)),
-        },
+        { find: /^node:async_hooks$/, replacement: '@woven/config/async-hooks.shim' },
       ],
       extensions,
       mainFields: ['browser', 'module', 'main'],

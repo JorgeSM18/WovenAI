@@ -1,8 +1,35 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
-import boundaries from 'eslint-plugin-boundaries';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
+
+const DEEP_RELATIVE = {
+  group: ['../../../*'],
+  message: 'Evita imports relativos profundos; usa alias @woven/*.',
+};
+const SUPABASE = ['@supabase/*'];
+const STATE = ['@tanstack/*', 'zustand', 'zustand/*'];
+const FRAMEWORK = [
+  'react',
+  'react/*',
+  'react-dom',
+  'react-dom/*',
+  'react-native',
+  'expo',
+  'expo-*',
+];
+const woven = (...names) => names.flatMap((name) => [`@woven/${name}`, `@woven/${name}/*`]);
+
+/** What each layer must not import (ADR-013). */
+const FORBIDDEN = {
+  'packages/core': [...woven('*'), ...FRAMEWORK, ...SUPABASE, ...STATE],
+  'packages/ui': [...woven('data', 'api', 'store', 'analytics'), ...SUPABASE, ...STATE],
+  'packages/api': [...woven('data', 'store', 'ui', 'analytics'), ...FRAMEWORK, ...STATE],
+  'packages/store': [...woven('data', 'api', 'ui', 'analytics'), ...SUPABASE, '@tanstack/*'],
+  'packages/data': [...woven('store', 'ui', 'analytics'), ...SUPABASE],
+  'packages/analytics': [...woven('data', 'api', 'store', 'ui'), ...SUPABASE],
+  apps: SUPABASE,
+};
 
 /**
  * Woven shared ESLint flat config.
@@ -49,90 +76,36 @@ export default tseslint.config(
         'error',
         { 'ts-ignore': true, 'ts-expect-error': 'allow-with-description' },
       ],
+      'no-restricted-imports': ['error', { patterns: [DEEP_RELATIVE] }],
+    },
+  },
+
+  // Layer dependency boundaries, for runtime source (not build/test tooling config).
+  ...Object.entries(FORBIDDEN).map(([layer, group]) => ({
+    files: [`${layer}/**/*.{ts,tsx,js,mjs}`],
+    ignores: ['**/*.config.{ts,js,mjs,cjs}', '**/.storybook/**'],
+    rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
-            {
-              group: ['../../../*'],
-              message: 'Evita imports relativos profundos; usa alias @woven/*.',
-            },
+            DEEP_RELATIVE,
+            { group, message: `${layer} no puede depender de esto (ADR-013).` },
           ],
         },
       ],
     },
-  },
+  })),
 
-  // Layer dependency boundaries (applies to workspace runtime source, not
-  // to build/test tooling config which may reference @woven/config).
+  // Both are silently dropped on the web, so screen readers never hear the state.
   {
-    files: ['{apps,packages}/**/*.{ts,tsx,js,mjs}'],
-    ignores: ['**/*.config.{ts,js,mjs,cjs}', '**/.storybook/**'],
-    plugins: { boundaries },
-    settings: {
-      'boundaries/elements': [
-        { type: 'core', pattern: 'packages/core/**' },
-        { type: 'data', pattern: 'packages/data/**' },
-        { type: 'api', pattern: 'packages/api/**' },
-        { type: 'store', pattern: 'packages/store/**' },
-        { type: 'ui', pattern: 'packages/ui/**' },
-        { type: 'config', pattern: 'packages/config/**' },
-        { type: 'analytics', pattern: 'packages/analytics/**' },
-        { type: 'i18n', pattern: 'packages/i18n/**' },
-        { type: 'app', pattern: 'apps/**' },
-      ],
-    },
+    files: ['packages/ui/src/**/*.tsx'],
     rules: {
-      'boundaries/element-types': [
+      'no-restricted-syntax': [
         'error',
         {
-          default: 'disallow',
-          rules: [
-            { from: 'core', allow: [] },
-            { from: 'config', allow: [] },
-            { from: 'ui', allow: ['core', 'config'] },
-            { from: 'api', allow: ['core', 'config'] },
-            { from: 'store', allow: ['core', 'config'] },
-            { from: 'data', allow: ['core', 'api', 'config'] },
-            { from: 'analytics', allow: ['core', 'config'] },
-            { from: 'i18n', allow: ['config'] },
-            {
-              from: 'app',
-              allow: ['core', 'data', 'api', 'store', 'ui', 'config', 'analytics', 'i18n'],
-            },
-          ],
-        },
-      ],
-      'boundaries/external': [
-        'error',
-        {
-          default: 'allow',
-          rules: [
-            {
-              from: ['core'],
-              disallow: [
-                'react',
-                'react-dom',
-                'react-native',
-                'expo',
-                'expo-*',
-                '@supabase/*',
-                '@tanstack/*',
-                'zustand',
-              ],
-              message: 'packages/core debe ser puro (sin framework/infra).',
-            },
-            {
-              from: ['ui'],
-              disallow: ['@supabase/*', '@tanstack/*', 'zustand'],
-              message: 'packages/ui no accede a datos/estado; recibe props.',
-            },
-            {
-              from: ['data', 'store', 'analytics', 'i18n', 'app'],
-              disallow: ['@supabase/supabase-js'],
-              message: 'Solo packages/api usa supabase-js directamente.',
-            },
-          ],
+          selector: 'JSXAttribute[name.name=/^accessibility(State|Value)$/]',
+          message: 'react-native-web lo ignora: usa aria-* o toggleState().',
         },
       ],
     },

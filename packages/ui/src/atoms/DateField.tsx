@@ -38,10 +38,17 @@ export function DateField({ label, value, onChange, minDate }: DateFieldProps) {
         <Icon name="calendar-month-outline" size={22} className="text-on-surface-variant" />
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal
+        aria-label={label}
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOpen(false)}
+      >
         <View className="flex-1 items-center justify-center p-md">
           <Pressable
-            accessibilityLabel="Cerrar calendario"
+            aria-hidden
+            tabIndex={-1}
             onPress={() => setOpen(false)}
             className="absolute inset-0 bg-scrim/50"
           />

@@ -38,7 +38,7 @@ export function BottomNavBar({ items, activeKey, onSelect, className }: BottomNa
             key={item.key}
             accessibilityRole="tab"
             accessibilityLabel={item.label}
-            accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => onSelect(item.key)}
             className="min-h-touch-target-min min-w-touch-target-min items-center justify-center gap-xs"
           >

@@ -109,7 +109,7 @@ export function WardrobeControls({
       <View className="flex-row flex-wrap gap-sm">
         <Chip
           label={active > 0 ? `Filtros (${active})` : 'Filtros'}
-          accessibilityState={{ expanded: open }}
+          aria-expanded={open}
           selected={active > 0}
           onPress={() => setOpen(!open)}
         />
