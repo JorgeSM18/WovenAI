@@ -1,7 +1,7 @@
 # Servicio de visión de Woven (ADR-016): recorte, presentación, atributos y
 # embeddings en CPU, sin GPU ni APIs externas. Lo llaman las Edge Functions
 # (secreto VISION_URL). Uso y despliegue: ver services/rembg/README.md.
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 ENV MODELS_DIR=/models \
     NUMBA_CACHE_DIR=/home/app/numba \
