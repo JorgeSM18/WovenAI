@@ -28,7 +28,7 @@ export function CollectionForm({
   const [name, setName] = useState(initial?.name ?? '');
   const [garmentIds, setGarmentIds] = useState(initial?.garmentIds ?? []);
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <Input
         label="Nombre"
         placeholder="p. ej. Cenas con lluvia"
@@ -60,7 +60,7 @@ export function CollectionForm({
         {onDelete ? (
           <Button
             label="Eliminar colección"
-            variant="secondary"
+            variant="ghost-danger"
             disabled={isSaving}
             onPress={onDelete}
           />

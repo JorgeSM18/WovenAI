@@ -27,7 +27,7 @@ export function BottomNavBar({ items, activeKey, onSelect, className }: BottomNa
       accessibilityRole="tablist"
       style={{ paddingBottom: insets.bottom + 8 }}
       className={cn(
-        'flex-row items-center justify-around border-t border-outline-variant bg-surface px-sm pt-xs',
+        'flex-row items-center justify-around border-t border-outline-variant bg-surface px-base pt-xs',
         className,
       )}
     >
@@ -40,11 +40,11 @@ export function BottomNavBar({ items, activeKey, onSelect, className }: BottomNa
             accessibilityLabel={item.label}
             aria-selected={active}
             onPress={() => onSelect(item.key)}
-            className="min-h-touch-target-min min-w-touch-target-min items-center justify-center gap-xs"
+            className="min-h-touch-target-min min-w-touch-target-min flex-1 items-center justify-center gap-base active:opacity-70"
           >
             {item.icon(active)}
             <Text
-              variant="label-caps"
+              variant="label-sm"
               className={active ? 'text-primary' : 'text-on-surface-variant'}
             >
               {item.label}

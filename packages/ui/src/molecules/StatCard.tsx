@@ -9,16 +9,16 @@ export type StatCardProps = {
   className?: string;
 };
 
-/** Small card showing a labelled metric (e.g. Total Items / 142). */
+/** A labelled figure on its own line (e.g. Prendas en tu armario / 142). */
 export function StatCard({ label, value, className }: StatCardProps) {
   return (
     <View
       className={cn(
-        'gap-xs rounded-lg border border-outline-variant bg-surface-container-lowest p-md',
+        'flex-row items-baseline justify-between gap-sm border-t border-outline-variant pt-sm',
         className,
       )}
     >
-      <Text variant="label-caps" className="text-on-surface-variant">
+      <Text variant="body-md" className="flex-1 text-on-surface-variant">
         {label}
       </Text>
       <Text variant="headline-md" className="text-on-surface">

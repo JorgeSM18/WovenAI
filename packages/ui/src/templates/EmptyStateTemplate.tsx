@@ -21,7 +21,12 @@ export function EmptyStateTemplate({
   className,
 }: EmptyStateTemplateProps) {
   return (
-    <View className={cn('flex-1 items-center justify-center gap-md bg-background p-lg', className)}>
+    <View
+      className={cn(
+        'flex-1 items-center justify-center gap-sm bg-background px-margin-mobile py-lg',
+        className,
+      )}
+    >
       {icon}
       <Text
         variant="headline-md"
@@ -31,11 +36,11 @@ export function EmptyStateTemplate({
         {title}
       </Text>
       {description ? (
-        <Text variant="body-md" className="text-center text-on-surface-variant">
+        <Text variant="body-md" className="max-w-sm text-center text-on-surface-variant">
           {description}
         </Text>
       ) : null}
-      {action}
+      {action ? <View className="pt-xs">{action}</View> : null}
     </View>
   );
 }

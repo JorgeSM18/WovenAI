@@ -3,6 +3,8 @@ import { ErrorState, FlowHeader, GarmentForm, Skeleton } from '@woven/ui';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from '../features/layout';
+
 function EditForm({ garment, onSaved }: { garment: GarmentDetail; onSaved: () => void }) {
   const edit = useGarmentEdit(garment);
   return (
@@ -28,7 +30,7 @@ export function GarmentEditPage() {
     <View className="flex-1">
       <FlowHeader title="Editar prenda" onBack={back} />
       <ScrollView className="flex-1">
-        <View className="w-full max-w-md self-center p-md">
+        <View className={`w-full max-w-md self-center ${PAGE}`}>
           {garment.isError ? (
             <ErrorState
               title="No pudimos cargar esta prenda"

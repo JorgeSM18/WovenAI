@@ -111,7 +111,7 @@ export default function CaptureScreen() {
   if (!permission.granted) {
     return (
       <FullScreenFlowTemplate>
-        <View className="p-md">{close}</View>
+        <View className="px-margin-mobile py-gutter">{close}</View>
         <EmptyStateTemplate
           title="Necesitamos acceso a la cámara"
           description="Woven usa tu cámara para fotografiar prendas. Tus fotos son privadas. También puedes elegirlas de la galería."
@@ -145,7 +145,7 @@ export default function CaptureScreen() {
           flash={flash ? 'on' : 'off'}
           style={{ flex: 1 }}
         />
-        <View className="absolute inset-x-0 top-0 gap-sm p-md">
+        <View className="absolute inset-x-0 top-0 gap-sm px-margin-mobile py-gutter">
           <View className="flex-row items-center justify-between">
             {close}
             <View className="flex-row gap-sm">

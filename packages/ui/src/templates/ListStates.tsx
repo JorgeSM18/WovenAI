@@ -5,7 +5,7 @@ import { Skeleton } from '../atoms/Skeleton';
 import { EmptyStateTemplate } from './EmptyStateTemplate';
 
 export type ListSkeletonProps = {
-  /** Placeholder shape: garment cards (3:4), outfit mosaics (square) or trip rows. */
+  /** Placeholder shape: cards (garments, outfits) or trip rows. */
   variant: 'garments' | 'outfits' | 'rows';
 };
 
@@ -13,20 +13,19 @@ export type ListSkeletonProps = {
 export function ListSkeleton({ variant }: ListSkeletonProps) {
   if (variant === 'rows') {
     return (
-      <View className="gap-sm p-md">
+      <View className="gap-sm py-sm">
         {[0, 1, 2].map((key) => (
-          <Skeleton key={key} className="h-24 w-full rounded-lg" />
+          <Skeleton key={key} className="h-24 w-full" />
         ))}
       </View>
     );
   }
   return (
-    <View className="flex-row gap-sm p-md">
-      {[0, 1].map((key) => (
-        <Skeleton
-          key={key}
-          className={`flex-1 rounded-lg ${variant === 'garments' ? 'aspect-[3/4]' : 'aspect-square'}`}
-        />
+    <View className="flex-row flex-wrap">
+      {[0, 1, 2, 3].map((key) => (
+        <View key={key} className="w-1/2 p-xs md:w-1/4">
+          <Skeleton className="aspect-[3/4] w-full" />
+        </View>
       ))}
     </View>
   );

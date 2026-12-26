@@ -26,7 +26,7 @@ export default function GarmentEditScreen() {
       header={<FlowHeader title="Editar prenda" onBack={() => router.back()} />}
     >
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-        <View className="p-md">
+        <View className="px-margin-mobile py-gutter">
           {garment.isError ? (
             <ErrorState
               title="No pudimos cargar esta prenda"

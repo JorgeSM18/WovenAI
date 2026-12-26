@@ -27,6 +27,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from '../features/layout';
 import { pickPhotos, toDraftPhoto } from '../features/photos';
 import { useUserId } from '../features/useUserId';
 
@@ -89,7 +90,6 @@ function GarmentScreen({ id }: { id: string }) {
   return (
     <View className="flex-1">
       <FlowHeader
-        title={data?.name ?? 'Prenda'}
         onBack={back}
         trailing={
           data ? (
@@ -101,9 +101,9 @@ function GarmentScreen({ id }: { id: string }) {
         }
       />
       <ScrollView className="flex-1">
-        <View className="w-full max-w-md gap-lg self-center p-md">
+        <View className={`w-full gap-lg ${PAGE}`}>
           {!data ? (
-            <Skeleton className="aspect-[3/4] w-full rounded-lg" />
+            <Skeleton className="aspect-[3/4] w-full md:w-1/2" />
           ) : (
             <GarmentDetailView
               name={data.name}

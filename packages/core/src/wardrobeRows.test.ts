@@ -33,7 +33,7 @@ describe('wardrobeRows', () => {
 });
 
 it('gives more columns to denser views and wider screens', () => {
-  expect(wardrobeColumns(340, 'editorial')).toBe(1);
+  expect(wardrobeColumns(340, 'editorial')).toBe(2);
   expect(wardrobeColumns(340, 'compact')).toBe(3);
   expect(wardrobeColumns(960, 'editorial')).toBe(4);
   expect(wardrobeColumns(960, 'compact')).toBe(8);

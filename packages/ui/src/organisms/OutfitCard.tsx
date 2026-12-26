@@ -20,13 +20,13 @@ export function OutfitCard({ name, items, score, onPress, className }: OutfitCar
       accessibilityRole="button"
       accessibilityLabel={score != null ? `${name}, ${score} de 100` : name}
       onPress={onPress}
-      className={cn('gap-xs active:opacity-70', className)}
+      className={cn('group gap-xs active:opacity-70', className)}
     >
-      <View className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-garment-backdrop">
+      <View className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-garment-backdrop web:transition-transform web:duration-300 web:motion-safe:group-hover:scale-[1.02]">
         <OutfitCanvas items={items} />
       </View>
       <View className="flex-row items-center gap-xs">
-        <Text variant="body-md" className="flex-1 text-on-surface" numberOfLines={1}>
+        <Text variant="label-md" className="flex-1 text-on-surface" numberOfLines={1}>
           {name}
         </Text>
         {score != null ? (

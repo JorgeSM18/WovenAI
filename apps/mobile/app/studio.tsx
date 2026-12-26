@@ -1,6 +1,6 @@
 import { useStudioActions } from '@woven/data';
 import { useStudioDraft } from '@woven/store';
-import { Button, FullScreenFlowTemplate, Icon, IconButton, LookBuilder, Text } from '@woven/ui';
+import { Button, FlowHeader, FullScreenFlowTemplate, LookBuilder } from '@woven/ui';
 import { router } from 'expo-router';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
@@ -27,26 +27,19 @@ export default function StudioScreen() {
   };
 
   const header = (
-    <View className="flex-row items-center gap-sm border-b border-outline-variant bg-surface px-md py-sm">
-      <IconButton
-        icon={<Icon name="close" />}
-        accessibilityLabel="Cerrar"
-        onPress={() => router.back()}
-      />
-      <Text
-        variant="title-sm"
-        className="flex-1 text-on-surface"
-        accessibilityRole="header"
-        aria-level={1}
-      >
-        {draft.outfitId ? 'Editar look' : 'Crear un look'}
-      </Text>
-      <Button
-        label={studio.isSaving ? 'Guardando…' : 'Guardar'}
-        disabled={studio.canvas.length === 0 || studio.isSaving}
-        onPress={save}
-      />
-    </View>
+    <FlowHeader
+      title={draft.outfitId ? 'Editar look' : 'Crear un look'}
+      closes
+      onBack={() => router.back()}
+      trailing={
+        <Button
+          className="mr-xs md:mr-sm"
+          label={studio.isSaving ? 'Guardando…' : 'Guardar'}
+          disabled={studio.canvas.length === 0 || studio.isSaving}
+          onPress={save}
+        />
+      }
+    />
   );
 
   return (
@@ -56,7 +49,7 @@ export default function StudioScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="p-md">
+        <View className="px-margin-mobile py-gutter">
           <LookBuilder
             garments={studio.garments.data ?? []}
             items={studio.canvas}

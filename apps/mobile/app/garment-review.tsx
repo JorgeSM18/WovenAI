@@ -43,7 +43,7 @@ function ReviewPhoto({ photo, remaining }: { photo: QueuedPhoto; remaining: numb
       }
     >
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-        <View className="gap-sm p-md">
+        <View className="gap-sm px-margin-mobile py-gutter">
           <GarmentForm
             {...draft.form}
             previewUri={cutout.data ?? photoUri(photo.uri)}
@@ -55,7 +55,7 @@ function ReviewPhoto({ photo, remaining }: { photo: QueuedPhoto; remaining: numb
           />
           <Button
             label="Descartar esta foto"
-            variant="secondary"
+            variant="ghost-danger"
             disabled={draft.isSaving}
             onPress={() => setDiscarding(true)}
           />

@@ -43,11 +43,9 @@ export default function TripDetailScreen() {
   const withLook = days.filter((day) => day.outfit).length;
 
   return (
-    <FullScreenFlowTemplate
-      header={<FlowHeader title={trip.data?.destination ?? 'Viaje'} onBack={back} />}
-    >
+    <FullScreenFlowTemplate header={<FlowHeader onBack={back} />}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-lg p-md">
+        <View className="gap-md px-margin-mobile py-gutter">
           {trip.isError ? (
             <ErrorState title="No pudimos cargar este viaje" onRetry={() => void trip.refetch()} />
           ) : !trip.data ? (
@@ -55,7 +53,10 @@ export default function TripDetailScreen() {
           ) : (
             <>
               <View className="gap-base">
-                <Text variant="body-lg" className="text-on-surface">
+                <Text variant="headline-lg" className="text-on-surface" accessibilityRole="header">
+                  {trip.data.destination}
+                </Text>
+                <Text variant="body-md" className="text-on-surface">
                   {formatTripRange(
                     trip.data.startDate,
                     trip.data.endDate,
@@ -94,7 +95,7 @@ export default function TripDetailScreen() {
               />
 
               <View className="gap-sm">
-                <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
+                <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
                   Un look por día
                 </Text>
                 {setDayOutfit.isError ? (
@@ -129,15 +130,15 @@ export default function TripDetailScreen() {
                 ))}
               </View>
 
-              <View className="flex-row flex-wrap gap-sm">
+              <View className="-mx-sm flex-row flex-wrap">
                 <Button
                   label="Editar destino y fechas"
-                  variant="secondary"
+                  variant="ghost"
                   onPress={() => router.push({ pathname: '/trip-form', params: { id } })}
                 />
                 <Button
                   label="Eliminar viaje"
-                  variant="secondary"
+                  variant="ghost-danger"
                   onPress={() => setConfirming(true)}
                 />
               </View>

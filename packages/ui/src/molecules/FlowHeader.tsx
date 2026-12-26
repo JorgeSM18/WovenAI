@@ -7,38 +7,46 @@ import { Text } from '../atoms/Text';
 import { cn } from '../utils/cn';
 
 export type FlowHeaderProps = {
-  title: string;
+  /** Leave it out when the content below starts with its own title. */
+  title?: string;
   /** Shows a back chevron when provided. */
   onBack?: () => void;
+  /** For editors opened on top of a screen: a cross instead of the chevron. */
+  closes?: boolean;
   trailing?: ReactNode;
   className?: string;
 };
 
 /** Header for full-screen flows: back chevron, title, optional trailing action. */
-export function FlowHeader({ title, onBack, trailing, className }: FlowHeaderProps) {
+export function FlowHeader({
+  title,
+  onBack,
+  closes = false,
+  trailing,
+  className,
+}: FlowHeaderProps) {
   return (
-    <View
-      className={cn(
-        'flex-row items-center gap-sm border-b border-outline-variant bg-surface px-md py-sm',
-        className,
-      )}
-    >
+    <View className={cn('flex-row items-center gap-xs bg-surface px-xs pt-xs md:px-sm', className)}>
       {onBack ? (
         <IconButton
-          icon={<Icon name="chevron-left" size={26} />}
-          accessibilityLabel="Volver"
+          icon={<Icon name={closes ? 'close' : 'chevron-left'} size={26} />}
+          accessibilityLabel={closes ? 'Cerrar' : 'Volver'}
           onPress={onBack}
         />
       ) : null}
-      <Text
-        variant="title-sm"
-        className="flex-1 text-on-surface"
-        numberOfLines={1}
-        accessibilityRole="header"
-        aria-level={1}
-      >
-        {title}
-      </Text>
+      {title ? (
+        <Text
+          variant="title-sm"
+          className="flex-1 text-on-surface"
+          numberOfLines={1}
+          accessibilityRole="header"
+          aria-level={1}
+        >
+          {title}
+        </Text>
+      ) : (
+        <View className="flex-1" />
+      )}
       {trailing}
     </View>
   );

@@ -7,19 +7,17 @@ import {
   InsightBanner,
   ListSkeleton,
   NoMatches,
+  ScreenHeader,
   Text,
   WardrobeControls,
   WardrobeRow,
 } from '@woven/ui';
 import { useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import { FlatList, useWindowDimensions, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
+import { PAGE, useContentWidth } from '../features/layout';
 import { useUserId } from '../features/useUserId';
-
-// Must match AppLayout's centered column (max-w-5xl) and page padding (p-md).
-const MAX_CONTENT_WIDTH = 1024;
-const PAGE_PADDING = 32;
 
 /** Web wardrobe (Armario): search, collections, filters and three densities. */
 export function InventoryPage() {
@@ -29,8 +27,7 @@ export function InventoryPage() {
   const { garments, matches, related, density, collections, collection } = view;
   const items = garments.data ?? [];
 
-  const { width } = useWindowDimensions();
-  const columns = wardrobeColumns(Math.min(width, MAX_CONTENT_WIDTH) - PAGE_PADDING * 2, density);
+  const columns = wardrobeColumns(useContentWidth(), density);
   const rows = useMemo(
     () => wardrobeRows(matches, related, density, columns),
     [matches, related, density, columns],
@@ -55,20 +52,14 @@ export function InventoryPage() {
   }
 
   const header = (
-    <View className="gap-md pb-sm">
-      <View className="flex-row flex-wrap items-end justify-between gap-md">
-        <View className="gap-base">
-          <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
-            Tu inventario
-          </Text>
-          {garments.isSuccess ? (
-            <Text variant="body-md" className="text-on-surface-variant">
-              {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
-            </Text>
-          ) : null}
-        </View>
-        <Button label="Añadir prendas" onPress={addGarment} />
-      </View>
+    <View className="gap-gutter pb-sm">
+      <ScreenHeader
+        title="Tu armario"
+        subtitle={
+          garments.isSuccess ? `${items.length} ${items.length === 1 ? 'prenda' : 'prendas'}` : null
+        }
+        action={<Button label="Añadir prendas" onPress={addGarment} />}
+      />
       <WardrobeControls
         query={view.query}
         onQueryChange={view.setQuery}
@@ -107,7 +98,7 @@ export function InventoryPage() {
     <FlatList
       data={rows}
       keyExtractor={(row) => row.key}
-      contentContainerClassName="gap-sm p-md"
+      contentContainerClassName={`gap-sm ${PAGE}`}
       ListHeaderComponent={header}
       ListEmptyComponent={
         garments.isPending || view.isSearching ? (

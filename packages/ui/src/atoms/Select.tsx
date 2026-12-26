@@ -19,7 +19,7 @@ export function Select({ value, label, placeholder, className, ...props }: Selec
   return (
     <View className="gap-xs">
       {label ? (
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="label-sm" className="text-on-surface-variant">
           {label}
         </Text>
       ) : null}

@@ -19,6 +19,7 @@ export {
   formatForecast,
   formatTemperature,
   tripStatus,
+  upcomingFirst,
   MAX_TRIP_DAYS,
 } from './trip';
 export type { Trip, TripStatus, TripDraft } from './trip';

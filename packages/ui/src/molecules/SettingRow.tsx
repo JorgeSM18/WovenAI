@@ -20,10 +20,13 @@ export function SettingRow({ title, subtitle, leading, onPress, className }: Set
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       onPress={onPress}
-      className={cn('min-h-touch-target-min flex-row items-center gap-md px-md py-sm', className)}
+      className={cn(
+        'min-h-touch-target-min flex-row items-center gap-sm border-t border-outline-variant py-sm active:opacity-70',
+        className,
+      )}
     >
       {leading}
-      <View className="flex-1 gap-xs">
+      <View className="flex-1 gap-base">
         <Text variant="body-lg" className="text-on-surface">
           {title}
         </Text>

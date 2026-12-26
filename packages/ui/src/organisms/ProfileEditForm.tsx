@@ -61,7 +61,7 @@ export function ProfileEditForm({ initialUsername, initialCity, onSave }: Profil
   };
 
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <Input
         label="Nombre de usuario"
         placeholder="tu-usuario"
@@ -84,7 +84,7 @@ export function ProfileEditForm({ initialUsername, initialCity, onSave }: Profil
       </View>
 
       <View className="gap-sm">
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="label-md" className="text-on-surface" accessibilityRole="header">
           Cambiar contraseña
         </Text>
         <Input

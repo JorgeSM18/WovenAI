@@ -6,6 +6,7 @@ import {
   formatTripDay,
   formatTripRange,
   tripStatus,
+  upcomingFirst,
   validateTripDraft,
 } from './trip';
 
@@ -77,6 +78,14 @@ describe('tripStatus and units', () => {
     expect(tripStatus('2026-10-12', '2026-10-15', '2026-10-12')).toBe('active');
     expect(tripStatus('2026-10-12', '2026-10-15', '2026-10-15')).toBe('active');
     expect(tripStatus('2026-10-12', '2026-10-15', '2026-10-16')).toBe('past');
+  });
+
+  it('lists what is coming first, then past trips from the latest back', () => {
+    const trips = (['past', 'past', 'active', 'upcoming'] as const).map((status, id) => ({
+      id,
+      status,
+    }));
+    expect(upcomingFirst(trips).map(({ id }) => id)).toEqual([2, 3, 1, 0]);
   });
 
   it('formats the forecast in the chosen units', () => {

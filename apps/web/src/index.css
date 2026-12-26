@@ -50,7 +50,8 @@
     U+F158B, U+F158C, U+F0E18, U+F0693, U+F15DA, U+F0D5D, U+F012C, U+F0140, U+F0141, U+F0142,
     U+F0156, U+F06D1, U+F06D0, U+F0241, U+F0243, U+F02D1, U+F02D5, U+F02DC, U+F02DE, U+F0BA7,
     U+F02EF, U+F0336, U+F0343, U+F0349, U+F06EC, U+F06ED, U+F0415, U+F044E, U+F0465, U+F0467,
-    U+F0AE2, U+F0AE3, U+F0A7A, U+F053F, U+F054C, U+F0F90, U+F0F91, U+F0F33;
+    U+F0AE2, U+F0AE3, U+F0A7A, U+F053F, U+F054C, U+F0F90, U+F0F91, U+F0F33, U+F1542, U+F11D8,
+    U+F11D9, U+F1860;
 }
 
 html,
@@ -69,6 +70,23 @@ body {
 body {
   margin: 0;
   background-color: rgb(var(--color-background));
+}
+
+/* Keyboard focus and selection in Woven's sage. Text fields mark focus on their own line. */
+:focus-visible {
+  outline: 2px solid rgb(var(--color-tertiary));
+  outline-offset: 2px;
+}
+input:focus-visible,
+[role='main']:focus-visible {
+  outline: none;
+}
+::selection {
+  background-color: rgb(var(--color-tertiary-container));
+  color: rgb(var(--color-on-tertiary-container));
+}
+input {
+  caret-color: rgb(var(--color-tertiary));
 }
 
 /* Native form controls (e.g. the date picker) follow the active theme too. */

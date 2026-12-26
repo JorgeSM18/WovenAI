@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef } from 'react';
 import { AccessibilityInfo, ScrollView, View } from 'react-native';
 
-import { Chip } from '../atoms/Chip';
+import { Chip, type ChipProps } from '../atoms/Chip';
 
 export type ChipRowItem = {
   value: string;
@@ -16,6 +16,7 @@ export type CollectionChipRowProps = {
   /** One value, or several for a multiple choice. */
   selected?: string | string[] | null;
   onSelect?: (value: string) => void;
+  variant?: ChipProps['variant'];
   className?: string;
 };
 
@@ -31,6 +32,7 @@ export function CollectionChipRow({
   items,
   selected,
   onSelect,
+  variant = 'pill',
   className,
 }: CollectionChipRowProps) {
   const scrollRef = useRef<ScrollView>(null);
@@ -68,11 +70,12 @@ export function CollectionChipRow({
       showsHorizontalScrollIndicator={false}
       className={className}
     >
-      <View className="flex-row gap-sm">
+      <View className={variant === 'tab' ? 'flex-row gap-gutter' : 'flex-row gap-xs'}>
         {items.map(toItem).map((item) => (
           <Chip
             key={item.value}
             label={item.label}
+            variant={variant}
             leading={item.leading}
             selected={isSelected(item.value)}
             onPress={() => onSelect?.(item.value)}

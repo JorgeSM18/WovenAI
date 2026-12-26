@@ -97,7 +97,7 @@ export function AuthForm({ onSignIn, onSignUp, onForgotPassword }: AuthFormProps
   };
 
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <View className="gap-xs">
         <Text variant="headline-lg" className="text-on-surface" accessibilityRole="header">
           Woven
@@ -132,7 +132,7 @@ export function AuthForm({ onSignIn, onSignUp, onForgotPassword }: AuthFormProps
 
       <FormMessage message={message} />
 
-      <View className="gap-sm">
+      <View className="gap-xs">
         <Button
           label={busy ? 'Espera…' : COPY[mode].submit}
           disabled={busy || !canSubmit}
@@ -147,7 +147,7 @@ export function AuthForm({ onSignIn, onSignUp, onForgotPassword }: AuthFormProps
         {mode === 'signin' ? (
           <Button
             label="He olvidado mi contraseña"
-            variant="secondary"
+            variant="ghost"
             disabled={busy}
             onPress={() => go('forgot')}
           />
@@ -179,7 +179,7 @@ export function NewPasswordForm({
     });
   };
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
         Elige una contraseña nueva
       </Text>

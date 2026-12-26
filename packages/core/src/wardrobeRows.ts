@@ -4,7 +4,7 @@ import type { ViewDensity } from './profile';
 /** Columns of the wardrobe grid for a content width in px. */
 export function wardrobeColumns(width: number, density: ViewDensity): number {
   const [min, card] =
-    density === 'editorial' ? [1, 240] : density === 'compact' ? [3, 120] : [2, 160];
+    density === 'editorial' ? [2, 240] : density === 'compact' ? [3, 120] : [2, 160];
   return Math.max(min, Math.floor(width / card));
 }
 

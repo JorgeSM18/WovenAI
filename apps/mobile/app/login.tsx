@@ -18,7 +18,7 @@ export default function LoginScreen() {
       contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
       keyboardShouldPersistTaps="handled"
     >
-      <View className="p-lg">
+      <View className="px-margin-mobile py-lg">
         <AuthForm
           onSignIn={async (email, password) => {
             await authService.signIn(email, password);

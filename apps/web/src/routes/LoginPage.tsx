@@ -24,7 +24,7 @@ export function LoginPage() {
   return (
     <ScrollView
       className="flex-1 bg-background"
-      contentContainerClassName="grow items-center justify-center p-md"
+      contentContainerClassName="grow items-center justify-center px-margin-mobile py-gutter"
     >
       <View role="main" className="w-full max-w-md">
         {isRecovering ? (

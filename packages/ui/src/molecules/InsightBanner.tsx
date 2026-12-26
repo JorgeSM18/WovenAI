@@ -21,13 +21,13 @@ export function InsightBanner({
   isBusy = false,
 }: InsightBannerProps) {
   return (
-    <View className="flex-row flex-wrap items-center gap-sm rounded-xl border border-outline-variant bg-surface-container-low p-sm">
-      <Icon name={icon} size={22} className="text-on-surface-variant" />
-      <Text variant="body-md" className="min-w-48 flex-1 text-on-surface">
+    <View className="flex-row flex-wrap items-center gap-xs rounded-lg bg-surface-container py-xs pl-sm pr-xs">
+      <Icon name={icon} size={20} className="text-on-surface-variant" />
+      <Text variant="label-sm" className="min-w-0 shrink grow basis-1/2 py-xs text-on-surface">
         {text}
       </Text>
       {actionLabel && onAction ? (
-        <Button label={actionLabel} variant="secondary" disabled={isBusy} onPress={onAction} />
+        <Button label={actionLabel} variant="ghost" disabled={isBusy} onPress={onAction} />
       ) : null}
     </View>
   );

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from '../features/layout';
 import { useUserId } from '../features/useUserId';
 
 /** Web collection editor (/collection/new, /collection/:id). */
@@ -21,7 +22,7 @@ export function CollectionPage() {
     <View className="flex-1">
       <FlowHeader title={id ? 'Editar colección' : 'Nueva colección'} onBack={back} />
       <ScrollView className="flex-1">
-        <View className="w-full max-w-2xl self-center p-md">
+        <View className={`w-full max-w-2xl self-center ${PAGE}`}>
           {!id || collection ? (
             <CollectionForm
               key={collection?.id}

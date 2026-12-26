@@ -8,7 +8,7 @@ import {
   Fab,
   Icon,
   ListSkeleton,
-  Text,
+  ScreenHeader,
   TripCard,
 } from '@woven/ui';
 import { FlashList } from '@shopify/flash-list';
@@ -28,19 +28,21 @@ export default function TripsScreen() {
     <View className="flex-1 bg-background">
       <AppHeader trailing={<ProfileHeaderButton />} />
 
-      <View className="gap-base px-md pt-md">
-        <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
-          Tus viajes
-        </Text>
-        {trips.isSuccess ? (
-          <Text variant="body-md" className="text-on-surface-variant">
-            {items.length} {items.length === 1 ? 'viaje planificado' : 'viajes planificados'}
-          </Text>
-        ) : null}
+      <View className="px-margin-mobile py-sm">
+        <ScreenHeader
+          title="Tus viajes"
+          subtitle={
+            trips.isSuccess
+              ? `${items.length} ${items.length === 1 ? 'viaje planificado' : 'viajes planificados'}`
+              : null
+          }
+        />
       </View>
 
       {trips.isPending ? (
-        <ListSkeleton variant="rows" />
+        <View className="px-margin-mobile">
+          <ListSkeleton variant="rows" />
+        </View>
       ) : trips.isError ? (
         <ErrorState title="No pudimos cargar tus viajes" onRetry={() => void trips.refetch()} />
       ) : isEmpty ? (
@@ -53,18 +55,17 @@ export default function TripsScreen() {
         <FlashList
           data={items}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 16 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 112 }}
           refreshing={trips.isRefetching}
           onRefresh={() => void trips.refetch()}
           renderItem={({ item }) => (
-            <View className="mb-sm">
-              <TripCard
-                destination={item.destination}
-                status={TRIP_STATUS_LABELS[item.status]}
-                dates={formatTripRange(item.startDate, item.endDate, new Date().getFullYear())}
-                onPress={() => router.push(`/trip/${item.id}`)}
-              />
-            </View>
+            <TripCard
+              destination={item.destination}
+              status={TRIP_STATUS_LABELS[item.status]}
+              dates={formatTripRange(item.startDate, item.endDate, new Date().getFullYear())}
+              isPast={item.status === 'past'}
+              onPress={() => router.push(`/trip/${item.id}`)}
+            />
           )}
         />
       )}

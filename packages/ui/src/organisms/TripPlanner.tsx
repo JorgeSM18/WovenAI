@@ -1,11 +1,12 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Button } from '../atoms/Button';
+import { GarmentPhoto } from '../atoms/GarmentPhoto';
 import { Text } from '../atoms/Text';
 import { CollectionChipRow } from '../molecules/CollectionChipRow';
 import { InsightBanner } from '../molecules/InsightBanner';
+import { cn } from '../utils/cn';
 import { GarmentPicker, GarmentTile, type PickableGarment } from './GarmentPicker';
 import { OutfitCanvas, type OutfitCanvasItem } from './OutfitCanvas';
 
@@ -32,7 +33,7 @@ export function TripPackingSection({
   const missingId = insight?.garmentId;
   return (
     <View className="gap-sm">
-      <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
+      <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
         Equipaje ({packed.length})
       </Text>
       {insight ? (
@@ -49,12 +50,12 @@ export function TripPackingSection({
         </Text>
       ) : null}
       {packed.length > 0 ? (
-        <View className="flex-row flex-wrap gap-sm">
+        <View className="-m-base flex-row flex-wrap">
           {packed.map((garment) => (
             <GarmentTile
               key={garment.id}
               garment={garment}
-              selected
+              removable
               label={`Quitar ${garment.name} de la maleta`}
               onPress={() => onToggle(garment.id, true)}
             />
@@ -68,6 +69,7 @@ export function TripPackingSection({
       <Button
         label={picking ? 'Cerrar el armario' : 'Añadir prendas'}
         variant="secondary"
+        className="self-start"
         aria-expanded={picking}
         onPress={() => setPicking(!picking)}
       />
@@ -108,11 +110,16 @@ export function TripDayRow({
 }: TripDayRowProps) {
   return (
     <View className="flex-row gap-sm border-t border-outline-variant pt-sm">
-      <View className="aspect-[3/4] w-20 self-start overflow-hidden rounded-lg bg-garment-backdrop">
+      <View
+        className={cn(
+          'aspect-[3/4] w-20 self-start overflow-hidden rounded-lg',
+          selected ? 'bg-garment-backdrop' : 'border border-dashed border-outline-variant',
+        )}
+      >
         {selected ? <OutfitCanvas items={selected.items} /> : null}
       </View>
       <View className="flex-1 gap-xs">
-        <Text variant="body-lg" className="text-on-surface">
+        <Text variant="label-md" className="text-on-surface">
           {[label, forecast].filter(Boolean).join(' · ')}
         </Text>
         <Text variant="body-md" className="text-on-surface-variant" numberOfLines={1}>
@@ -184,11 +191,11 @@ export function TripPlanSection({
 }: TripPlanSectionProps) {
   return (
     <View
-      className="gap-md rounded-xl bg-surface-container-low p-md"
+      className="gap-gutter rounded-lg bg-surface-container p-gutter"
       accessibilityLiveRegion="polite"
     >
       <View className="gap-base">
-        <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
+        <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
           Maleta automática
         </Text>
         <Text variant="body-md" className="text-on-surface-variant">
@@ -200,7 +207,7 @@ export function TripPlanSection({
         <>
           {view.days.map((day) => (
             <View key={day.date} className="gap-xs">
-              <Text variant="body-lg" className="text-on-surface">
+              <Text variant="label-md" className="text-on-surface">
                 {day.label}
                 {day.forecast ? ` · ${day.forecast}` : ''}
               </Text>
@@ -212,20 +219,12 @@ export function TripPlanSection({
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="flex-row gap-xs">
                   {day.garments.map((garment) => (
-                    <View
-                      key={garment.id}
-                      accessibilityLabel={garment.name}
-                      className="aspect-[3/4] w-16 overflow-hidden rounded-lg bg-garment-backdrop"
-                    >
-                      {garment.thumbnailUrl ? (
-                        <Image
-                          source={{ uri: garment.thumbnailUrl }}
-                          contentFit="contain"
-                          cachePolicy="memory-disk"
-                          accessibilityLabel={garment.name}
-                          style={{ width: '100%', height: '100%' }}
-                        />
-                      ) : null}
+                    <View key={garment.id} className="w-16">
+                      <GarmentPhoto
+                        uri={garment.thumbnailUrl}
+                        label={garment.name}
+                        className="aspect-[3/4] p-base"
+                      />
                     </View>
                   ))}
                 </View>
@@ -252,12 +251,7 @@ export function TripPlanSection({
               disabled={isApplying}
               onPress={onApply}
             />
-            <Button
-              label="Descartar"
-              variant="secondary"
-              disabled={isApplying}
-              onPress={onDiscard}
-            />
+            <Button label="Descartar" variant="ghost" disabled={isApplying} onPress={onDiscard} />
           </View>
         </>
       ) : (
@@ -270,6 +264,7 @@ export function TripPlanSection({
           <Button
             label={view.status === 'idle' ? 'Preparar maleta' : 'Volver a preparar'}
             variant={view.status === 'idle' ? 'primary' : 'secondary'}
+            className="self-start"
             disabled={!canGenerate}
             onPress={onGenerate}
           />

@@ -25,7 +25,7 @@ export function ProgressBar({ label, value, className }: ProgressBarProps) {
         className,
       )}
     >
-      <View className="h-full rounded-full bg-primary" style={{ width: `${clamped}%` }} />
+      <View className="h-full rounded-full bg-tertiary" style={{ width: `${clamped}%` }} />
     </View>
   );
 }

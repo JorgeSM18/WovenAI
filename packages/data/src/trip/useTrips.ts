@@ -1,4 +1,11 @@
-import { localIsoDate, tripStatus, type Trip, type TripDraft, type TripPlan } from '@woven/core';
+import {
+  localIsoDate,
+  tripStatus,
+  upcomingFirst,
+  type Trip,
+  type TripDraft,
+  type TripPlan,
+} from '@woven/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '../queryKeys';
@@ -22,7 +29,7 @@ const withStatus = (trip: StoredTrip): Trip => ({
   ...trip,
   status: tripStatus(trip.startDate, trip.endDate, localIsoDate()),
 });
-const allWithStatus = (trips: StoredTrip[]) => trips.map(withStatus);
+const allWithStatus = (trips: StoredTrip[]) => upcomingFirst(trips.map(withStatus));
 
 /** The user's trips. */
 export function useTrips(userId: string) {

@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from './layout';
 import { toDraftPhoto } from './photos';
 
 export type ReviewPhotoProps = {
@@ -48,7 +49,7 @@ export function ReviewPhoto({ photo, remaining, notice, onBack, onSaved }: Revie
         }}
       />
       <ScrollView className="flex-1">
-        <View className="w-full max-w-md gap-sm self-center p-md">
+        <View className={`w-full max-w-md gap-sm self-center ${PAGE}`}>
           {notice ? <InsightBanner icon="alert-circle-outline" text={notice} /> : null}
           <GarmentForm
             {...draft.form}
@@ -61,7 +62,7 @@ export function ReviewPhoto({ photo, remaining, notice, onBack, onSaved }: Revie
           />
           <Button
             label="Descartar esta foto"
-            variant="secondary"
+            variant="ghost-danger"
             disabled={draft.isSaving}
             onPress={() => setDiscarding(true)}
           />
