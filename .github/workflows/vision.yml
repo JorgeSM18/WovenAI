@@ -1,0 +1,52 @@
+name: Vision service
+
+# The other jobs never build services/rembg: an update that broke it stayed green.
+
+on:
+  pull_request:
+    paths:
+      - 'services/rembg/**'
+      - '.github/workflows/vision.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/rembg/**'
+      - '.github/workflows/vision.yml'
+
+concurrency:
+  group: vision-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Image builds and answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # Also loads the models and their labels (`import app`).
+      - name: Build
+        run: docker build -t woven-vision services/rembg
+
+      - name: Every endpoint answers
+        shell: bash # with pipefail
+        run: |
+          docker run -d --name vision -p 7860:7860 -e VISION_TOKEN=test woven-vision
+          curl -sf -o /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:7860/health
+          photo=$(ls assets/*.jpg | head -1)
+          for path in process analyze; do
+            curl -sf -H 'Authorization: Bearer test' -F "file=@$photo;type=image/jpeg" \
+              "http://localhost:7860/$path" | jq -e 'has("image") or has("embedding")'
+          done
+          curl -sf -H 'Authorization: Bearer test' -H 'Content-Type: application/json' \
+            -d '{"text":"vestido"}' http://localhost:7860/embed | jq -e '.embedding | length == 768'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+            -d '{"text":"vestido"}' http://localhost:7860/embed)" = 401
+
+      - name: Service log
+        if: failure()
+        run: docker logs vision

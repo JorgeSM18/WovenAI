@@ -12,6 +12,12 @@ updates:
   - package-ecosystem: pip
     directory: /services/rembg
     schedule: { interval: weekly }
+    # 1.0 drops `enable_truncation`, which app.py uses.
+    ignore:
+      - { dependency-name: tokenizers, versions: ['>=1.0'] }
+    # They depend on each other: tested together by the "Vision service" workflow.
+    groups:
+      vision: { patterns: ['*'] }
   - package-ecosystem: docker
     directory: /services/rembg
     schedule: { interval: weekly }
