@@ -56,7 +56,7 @@ export function OutfitMatchPanel({
               </Text>
             </Text>
           </View>
-          <ProgressBar value={review.score} />
+          <ProgressBar label="Puntuación del look" value={review.score} />
           <Text variant="body-md" className="text-on-surface">
             {review.verdict}
           </Text>

@@ -6,6 +6,7 @@ import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { Text } from '../atoms/Text';
 import { cn } from '../utils/cn';
+import { toggleState } from '../utils/toggleState';
 
 export type CalendarProps = {
   /** Selected ISO date (YYYY-MM-DD) or ''. */
@@ -66,7 +67,7 @@ export function Calendar({ value, onChange, minDate }: CalendarProps) {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`${Number(iso.slice(8))} de ${MONTH_NAMES_ES[view.month]}`}
-                  accessibilityState={{ selected, disabled }}
+                  {...toggleState(selected)}
                   disabled={disabled}
                   onPress={() => onChange(iso)}
                   className={cn(

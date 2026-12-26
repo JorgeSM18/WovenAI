@@ -26,6 +26,11 @@ Severidad: P0 crítica · P1 grave · P2 relevante · P3 menor.
 | 14 | P2 | Rutas inexistentes redirigían a inicio; todas las páginas con el mismo título | SEO y accesibilidad (WCAG 2.4.2) | `RootLayout.tsx` |
 | 15 | P3 | Pantallas sin encabezados; el foco no iba al contenido al navegar | Lectores de pantalla | `Text`, cabeceras y `AppLayout` |
 | 16 | P3 | 1,3 MB de iconos y todas las pantallas en la primera carga | Carga lenta | Fuentes WOFF2, iconos en 3 KB, rutas bajo demanda |
+| 17 | P2 | En la web no se comunicaba qué filtro, color, día o sección estaba seleccionado, ni el valor de la puntuación (axe no lo detecta) | Lectores de pantalla (WCAG 4.1.2) | `toggleState.ts`, componentes base y regla de lint |
+| 18 | P2 | El lint de límites entre capas no detectaba ninguna infracción (no las había) | Un acceso a Supabase desde la interfaz habría pasado el CI | `eslint.config.mjs`, con test |
+| 19 | P3 | Los diálogos no tenían nombre y el foco empezaba en el fondo invisible | Lectores de pantalla y teclado | `DateField`, `ConfirmDialog` |
+| 20 | P3 | La maleta contaba prendas ya eliminadas del armario | Dato incorrecto | `useTripPlanner.ts` |
+| 21 | P3 | Storybook no compilaba y el CI no lo comprobaba | Actualizaciones sin control | `packages/config`, `ci.yml` |
 
 **Resistió los ataques:** lectura y escritura entre usuarios (tablas, RPC, fotos, URL firmadas, `../`),
 funciones sin sesión o con token falso, HTML/SVG y ficheros de más de 20 MB, bomba de descompresión,

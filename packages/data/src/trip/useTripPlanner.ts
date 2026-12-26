@@ -55,7 +55,10 @@ export function useTripOverview(userId: string, tripId: string) {
   const outfitById = new Map((outfits.data ?? []).map((o) => [o.id, o]));
   const weatherByDate = new Map((weather.data ?? []).map((w) => [w.date, w]));
   const outfitByDate = new Map((assigned.data ?? []).map((d) => [d.date, d.outfitId]));
-  const packedIds = new Set((packed.data ?? []).map((g) => g.garmentId));
+  // A garment deleted from the wardrobe is no longer in the suitcase.
+  const packedIds = new Set(
+    (packed.data ?? []).map((g) => g.garmentId).filter((garmentId) => byId.has(garmentId)),
+  );
 
   const days = trip.data
     ? enumerateDates(trip.data.startDate, trip.data.endDate).map((date) => {

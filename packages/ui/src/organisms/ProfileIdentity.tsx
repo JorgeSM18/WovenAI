@@ -29,7 +29,7 @@ export function ProfileIdentity({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Cambiar avatar"
-        accessibilityState={{ busy: isUploading }}
+        aria-busy={isUploading}
         disabled={isUploading}
         onPress={onChangeAvatar}
         className={cn(

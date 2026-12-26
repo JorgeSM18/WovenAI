@@ -55,6 +55,9 @@ jobs:
         # `--affected` on PRs (compares against main); full run on push to main.
         run: pnpm exec turbo run lint typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
 
+      - name: The design system's Storybook builds
+        run: pnpm --filter @woven/ui build-storybook
+
       # Compiling isn't enough: dependencies have left the production page blank before.
       - name: The production web renders
         env:

@@ -3,6 +3,7 @@ import { Pressable, type PressableProps } from 'react-native';
 
 import { cn } from '../utils/cn';
 import { Text } from './Text';
+import { toggleState } from '../utils/toggleState';
 
 export type ChipProps = Omit<PressableProps, 'children'> & {
   label: string;
@@ -13,18 +14,11 @@ export type ChipProps = Omit<PressableProps, 'children'> & {
 };
 
 /** Pill-shaped filter/selection chip. */
-export function Chip({
-  label,
-  selected = false,
-  leading,
-  className,
-  disabled,
-  ...props
-}: ChipProps) {
+export function Chip({ label, selected, leading, className, disabled, ...props }: ChipProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected, disabled: Boolean(disabled) }}
+      {...toggleState(selected)}
       disabled={disabled}
       className={cn(
         'min-h-touch-target-min flex-row items-center justify-center gap-xs rounded-full px-md active:opacity-70',

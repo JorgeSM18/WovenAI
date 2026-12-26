@@ -50,7 +50,7 @@ export function TopNavBar({
                 key={item.key}
                 accessibilityRole="tab"
                 accessibilityLabel={item.label}
-                accessibilityState={{ selected: active }}
+                aria-selected={active}
                 onPress={() => onSelect(item.key)}
                 className="min-h-touch-target-min justify-center"
               >

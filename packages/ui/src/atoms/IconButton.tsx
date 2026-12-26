@@ -21,7 +21,6 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       className={cn(
         'h-touch-target-min w-touch-target-min items-center justify-center rounded-full active:opacity-70',
