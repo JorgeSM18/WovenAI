@@ -11,19 +11,19 @@ import {
   type Pattern,
   type Season,
 } from '@woven/core';
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Button } from '../atoms/Button';
+import { GarmentPhoto } from '../atoms/GarmentPhoto';
 import { Input } from '../atoms/Input';
 import { Text } from '../atoms/Text';
 import { CollectionChipRow } from '../molecules/CollectionChipRow';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View className="gap-sm">
-      <Text variant="label-caps" className="text-on-surface-variant">
+    <View className="gap-xs">
+      <Text variant="label-sm" className="text-on-surface-variant">
         {title}
       </Text>
       {children}
@@ -78,17 +78,13 @@ export function GarmentForm({
   ...form
 }: GarmentFormProps) {
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       {previewUri ? (
-        <View className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-garment-backdrop">
-          <Image
-            source={{ uri: previewUri }}
-            contentFit="contain"
-            accessibilityLabel="Foto de la prenda"
-            // expo-image isn't NativeWind-interop'd: className would be ignored.
-            style={{ width: '100%', height: '100%' }}
-          />
-        </View>
+        <GarmentPhoto
+          uri={previewUri}
+          label="Foto de la prenda"
+          className="aspect-square p-sm md:aspect-[3/4] md:w-1/2 md:self-center"
+        />
       ) : null}
 
       {notice}

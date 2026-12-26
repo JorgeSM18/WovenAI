@@ -63,7 +63,7 @@
 
 Ningún componente se da por terminado sin esto:
 - **Texto alternativo**: toda imagen con `alt`/`accessibilityLabel` significativo; decorativas con `alt=""`/`accessibilityElementsHidden`. **Prohibido `data-alt`** (usar `alt`).
-- **Labels**: inputs con label asociado (`label-caps`); iconos-acción con `aria-label`/`accessibilityLabel`; nav con etiquetas.
+- **Labels**: inputs con label asociado (`label-sm`); iconos-acción con `aria-label`/`accessibilityLabel`; nav con etiquetas.
 - **Roles/estado**: elementos interactivos son `Button`/`Pressable`/`<button>` con rol y estado (`selected`, `disabled`) correctos. **Prohibido** `div`/`View` con `onClick`/`onPress` sin rol ni foco.
 - **Teclado (web)**: todo operable por teclado; orden de tabulación lógico.
 - **Foco visible**: `:focus-visible` (2px) presente; no eliminar outlines sin sustituto.

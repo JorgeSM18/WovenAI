@@ -38,7 +38,7 @@ export default function DeleteAccountScreen() {
       header={<FlowHeader title="Eliminar cuenta" onBack={() => router.back()} />}
     >
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="p-md">
+        <View className="px-margin-mobile py-gutter">
           <DeleteAccountPanel
             isDeleting={remove.isPending}
             error={error}

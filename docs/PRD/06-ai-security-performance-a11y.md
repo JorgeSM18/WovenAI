@@ -145,7 +145,7 @@
 - Drag del Studio: proporcionar **alternativa accesible** al arrastre (p. ej. seleccionar prenda → acción "añadir/mover") — ⛔ **PD** diseño de la alternativa; requisito WCAG 2.5.7 (Dragging Movements, AA 2.2).
 
 ### 14.3 Comprensible
-- **3.3 Formularios** (Captura): labels visibles (`label-caps`), errores claros, campos obligatorios señalados (Category, Color).
+- **3.3 Formularios** (Captura): labels visibles (`label-sm`), errores claros, campos obligatorios señalados (Category, Color).
 - Idioma declarado (`lang`); textos claros.
 - **3.2.6 Ayuda consistente** (si se añade ayuda, ubicación consistente) — ligado a "Photography Guide"/Help.
 

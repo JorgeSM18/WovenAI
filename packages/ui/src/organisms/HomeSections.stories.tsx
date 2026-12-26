@@ -14,8 +14,8 @@ function HomeSections({ empty }: { empty: boolean }) {
           empty
             ? null
             : [
-                { id: '1', name: 'Camiseta', thumbnailUrl: null },
-                { id: '2', name: 'Vaqueros', thumbnailUrl: null },
+                { id: '1', name: 'Camiseta', categoryName: 'Tops', thumbnailUrl: null },
+                { id: '2', name: 'Vaqueros', categoryName: 'Tops', thumbnailUrl: null },
               ]
         }
         onOpenGarment={() => {}}

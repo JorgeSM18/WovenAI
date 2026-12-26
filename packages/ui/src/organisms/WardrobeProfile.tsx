@@ -31,7 +31,7 @@ export function StylePreferencesPicker({
       <Text variant="body-md" className="text-on-surface-variant">
         Los tendremos en cuenta al proponerte looks.
       </Text>
-      <View className="flex-row flex-wrap gap-sm">
+      <View className="flex-row flex-wrap gap-xs">
         {STYLES.map((option) => {
           const saved = tags.find(({ tag }) => same(tag, option));
           return (
@@ -67,7 +67,7 @@ export function StylePreferencesPicker({
 /** "Tu armario te cuenta": observations about the whole wardrobe. */
 export function WardrobeWhispers({ whispers }: { whispers: string[] }) {
   return whispers.length > 0 ? (
-    <View className="gap-sm rounded-xl bg-surface-container-low p-md">
+    <View className="gap-xs border-t border-outline-variant pt-sm">
       <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
         Tu armario te cuenta
       </Text>

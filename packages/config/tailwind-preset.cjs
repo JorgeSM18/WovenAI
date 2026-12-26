@@ -63,8 +63,8 @@ const COLOR_TOKENS = [
   'background',
   'on-background',
   'surface-variant',
-  // Plain neutral backdrop for garment cutouts: mid-tone so both white and black
-  // garments stay visible, in light and dark mode.
+  // Warm neutral behind garment cutouts, like the paper of a lookbook: a step off the
+  // page so white garments stay visible, and never so dark that black ones get lost.
   'garment-backdrop',
   // Overlay behind modals: darkens the page in both themes (Material `scrim`).
   'scrim',

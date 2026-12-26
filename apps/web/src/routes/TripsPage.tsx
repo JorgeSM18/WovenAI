@@ -1,12 +1,20 @@
 import { formatTripRange, TRIP_STATUS_LABELS } from '@woven/core';
 import { useTrips } from '@woven/data';
-import { Button, EmptyStateTemplate, ErrorState, ListSkeleton, Text, TripCard } from '@woven/ui';
+import {
+  Button,
+  EmptyStateTemplate,
+  ErrorState,
+  ListSkeleton,
+  ScreenHeader,
+  TripCard,
+} from '@woven/ui';
 import { useNavigate } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from '../features/layout';
 import { useUserId } from '../features/useUserId';
 
-/** Web Viajes: planned trips, newest first, and the entry to plan a new one. */
+/** Web Viajes: planned trips, next first, and the entry to plan a new one. */
 export function TripsPage() {
   const navigate = useNavigate();
   const trips = useTrips(useUserId());
@@ -33,39 +41,34 @@ export function TripsPage() {
 
   return (
     <ScrollView className="flex-1">
-      <View className="gap-md p-md">
-        <View className="flex-row items-end justify-between gap-md">
-          <View className="flex-1 gap-base">
-            <Text
-              variant="headline-lg-mobile"
-              className="text-on-surface"
-              accessibilityRole="header"
-            >
-              Tus viajes
-            </Text>
-            {trips.isSuccess ? (
-              <Text variant="body-md" className="text-on-surface-variant">
-                {items.length} {items.length === 1 ? 'viaje planificado' : 'viajes planificados'}
-              </Text>
-            ) : null}
-          </View>
-          <Button label="Planificar viaje" onPress={planTrip} />
-        </View>
+      <View className={`gap-md ${PAGE}`}>
+        <ScreenHeader
+          title="Tus viajes"
+          subtitle={
+            trips.isSuccess
+              ? `${items.length} ${items.length === 1 ? 'viaje planificado' : 'viajes planificados'}`
+              : null
+          }
+          action={<Button label="Planificar viaje" onPress={planTrip} />}
+        />
 
         {trips.isPending ? (
           <ListSkeleton variant="rows" />
         ) : (
-          items.map((trip) => (
-            <TripCard
-              key={trip.id}
-              destination={trip.destination}
-              status={TRIP_STATUS_LABELS[trip.status]}
-              dates={formatTripRange(trip.startDate, trip.endDate, currentYear)}
-              onPress={() => {
-                void navigate(`/trip/${trip.id}`);
-              }}
-            />
-          ))
+          <View>
+            {items.map((trip) => (
+              <TripCard
+                key={trip.id}
+                destination={trip.destination}
+                status={TRIP_STATUS_LABELS[trip.status]}
+                dates={formatTripRange(trip.startDate, trip.endDate, currentYear)}
+                isPast={trip.status === 'past'}
+                onPress={() => {
+                  void navigate(`/trip/${trip.id}`);
+                }}
+              />
+            ))}
+          </View>
         )}
       </View>
     </ScrollView>

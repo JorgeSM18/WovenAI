@@ -23,7 +23,7 @@ export default function OnboardingScreen() {
   return (
     <FullScreenFlowTemplate>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="p-md">
+        <View className="px-margin-mobile py-gutter">
           <OnboardingView
             options={[
               {

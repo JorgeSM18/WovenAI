@@ -16,6 +16,12 @@ export function tripStatus(startDate: string, endDate: string, today: string): T
   return today > endDate ? 'past' : 'active';
 }
 
+/** What's coming first, then past trips from the latest back. Takes them by start date. */
+export function upcomingFirst<T extends { status: TripStatus }>(trips: T[]): T[] {
+  const isPast = (trip: T) => trip.status === 'past';
+  return [...trips.filter((trip) => !isPast(trip)), ...trips.filter(isPast).reverse()];
+}
+
 export type TripDraft = {
   destination: string;
   startDate: string;

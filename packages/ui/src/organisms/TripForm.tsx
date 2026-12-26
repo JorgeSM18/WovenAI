@@ -41,7 +41,7 @@ export function TripForm({
   const message = problem ?? error;
 
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <Input
         label="Destino"
         placeholder="p. ej. Lisboa"

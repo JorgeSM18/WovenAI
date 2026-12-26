@@ -17,7 +17,7 @@ export default function TripFormScreen() {
       }
     >
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-        <View className="p-md">
+        <View className="px-margin-mobile py-gutter">
           {!id || trip.data ? (
             <TripForm
               initial={trip.data}

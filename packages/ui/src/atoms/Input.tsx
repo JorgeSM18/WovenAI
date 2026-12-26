@@ -28,7 +28,7 @@ export function Input({
   return (
     <View className="gap-xs">
       {label ? (
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="label-sm" className="text-on-surface-variant">
           {label}
         </Text>
       ) : null}
@@ -50,7 +50,7 @@ export function Input({
             onBlur?.(event);
           }}
           className={cn(
-            'flex-1 py-xs font-sans text-body-lg text-on-surface placeholder:text-on-surface-variant',
+            'min-w-0 flex-1 py-xs font-sans text-body-lg text-on-surface placeholder:text-on-surface-variant',
             className,
           )}
           {...props}
@@ -61,7 +61,7 @@ export function Input({
             accessibilityLabel={revealed ? 'Ocultar contraseña' : 'Mostrar contraseña'}
             onPress={() => setRevealed((value) => !value)}
             hitSlop={8}
-            className="pl-sm"
+            className="min-h-touch-target-min min-w-touch-target-min items-end justify-center"
           >
             <Icon
               name={revealed ? 'eye-off-outline' : 'eye-outline'}

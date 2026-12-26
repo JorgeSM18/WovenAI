@@ -6,10 +6,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { PAGE, WIDE_MIN_WIDTH } from '../features/layout';
 import { useUserId } from '../features/useUserId';
-
-// Side-by-side hero + stat from this width (same breakpoint as the top nav).
-const WIDE_MIN_WIDTH = 768;
 
 /** Web Home: today's look, photos to review, wardrobe count and forgotten pieces. */
 export function HomePage() {
@@ -39,7 +37,7 @@ export function HomePage() {
 
   return (
     <ScrollView className="flex-1">
-      <View className="gap-md p-md">
+      <View className={`gap-md ${PAGE}`}>
         {pending > 0 ? (
           <InsightBanner
             icon="image-multiple-outline"
@@ -48,9 +46,8 @@ export function HomePage() {
             onAction={() => void navigate('/garment/new')}
           />
         ) : null}
-        <View className={wide ? 'flex-row items-start gap-md' : 'gap-md'}>
+        <View className="gap-md">
           <TodayLookCard
-            className={wide ? 'flex-[2]' : undefined}
             greeting={greeting(new Date().getHours())}
             weather={forecast ? [weather?.location, forecast].filter(Boolean).join(' · ') : null}
             garments={today.look?.garments ?? null}
@@ -67,12 +64,10 @@ export function HomePage() {
                 : undefined
             }
           />
-          <View className={wide ? 'flex-1' : undefined}>
-            <StatCard
-              label="Prendas en tu armario"
-              value={garmentCount.isSuccess ? String(garmentCount.data) : '—'}
-            />
-          </View>
+          <StatCard
+            label="Prendas en tu armario"
+            value={garmentCount.isSuccess ? String(garmentCount.data) : '—'}
+          />
         </View>
 
         {garmentCount.data ? (
@@ -82,7 +77,7 @@ export function HomePage() {
             emptyText="Ninguna: usas bien tu armario."
             items={forgotten.data ?? []}
             onOpen={(id) => void navigate(`/garment/${id}`)}
-            cardWidth={wide ? 180 : 140}
+            cardWidth={wide ? 200 : 150}
           />
         ) : null}
       </View>

@@ -13,16 +13,18 @@ import { View } from 'react-native';
 
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
+import { Icon } from '../atoms/Icon';
+import { IconButton } from '../atoms/IconButton';
 import { Text } from '../atoms/Text';
 import { CollectionChipRow } from '../molecules/CollectionChipRow';
 import { GarmentCard } from '../molecules/GarmentCard';
 import { SearchBar } from '../molecules/SearchBar';
-import { ViewModeToggle } from '../molecules/ViewModeToggle';
+import { ViewModeToggle, type ViewModeOption } from '../molecules/ViewModeToggle';
 
-const DENSITIES: { value: ViewDensity; label: string }[] = [
-  { value: 'editorial', label: 'Editorial' },
-  { value: 'compact', label: 'Compacta' },
-  { value: 'categories', label: 'Categorías' },
+const DENSITIES: (ViewModeOption & { value: ViewDensity })[] = [
+  { value: 'editorial', label: 'Vista editorial', icon: 'view-agenda-outline' },
+  { value: 'compact', label: 'Vista compacta', icon: 'view-grid-outline' },
+  { value: 'categories', label: 'Por categorías', icon: 'format-list-group' },
 ];
 const ALL = '__all__';
 const NEW = '__new__';
@@ -72,12 +74,28 @@ export function WardrobeControls({
 
   return (
     <View className="gap-sm">
-      <SearchBar
-        placeholder="Busca algo para una cena con lluvia…"
-        value={query}
-        onChangeText={onQueryChange}
-        maxLength={200}
-      />
+      <View className="flex-row items-center gap-xs">
+        <SearchBar
+          className="flex-1"
+          placeholder="Prenda, color u ocasión"
+          value={query}
+          onChangeText={onQueryChange}
+          maxLength={200}
+        />
+        <IconButton
+          icon={
+            <Icon
+              name="tune-variant"
+              size={22}
+              className={active > 0 ? 'text-on-primary' : 'text-on-surface'}
+            />
+          }
+          accessibilityLabel={active > 0 ? `Filtros (${active})` : 'Filtros'}
+          aria-expanded={open}
+          className={active > 0 ? 'bg-primary' : undefined}
+          onPress={() => setOpen(!open)}
+        />
+      </View>
       {isSearching ? (
         <Text
           variant="label-sm"
@@ -87,41 +105,43 @@ export function WardrobeControls({
           Buscando también prendas parecidas…
         </Text>
       ) : null}
-      <ViewModeToggle
-        options={DENSITIES}
-        value={density}
-        onChange={(value) =>
-          onDensityChange(DENSITIES.find((option) => option.value === value)?.value ?? 'editorial')
-        }
-      />
-      <CollectionChipRow
-        items={[
-          { value: ALL, label: 'Todo' },
-          ...collections.map(({ id, name }) => ({ value: id, label: name })),
-          { value: NEW, label: '+ Colección' },
-        ]}
-        selected={collectionId ?? ALL}
-        onSelect={(value) => {
-          if (value === NEW) onNewCollection();
-          else onSelectCollection(value === ALL ? null : value);
-        }}
-      />
-      <View className="flex-row flex-wrap gap-sm">
-        <Chip
-          label={active > 0 ? `Filtros (${active})` : 'Filtros'}
-          aria-expanded={open}
-          selected={active > 0}
-          onPress={() => setOpen(!open)}
+      <View className="flex-row items-center gap-sm">
+        <CollectionChipRow
+          className="flex-1"
+          variant="tab"
+          items={[
+            { value: ALL, label: 'Todo' },
+            ...collections.map(({ id, name }) => ({ value: id, label: name })),
+            { value: NEW, label: '+ Colección' },
+          ]}
+          selected={collectionId ?? ALL}
+          onSelect={(value) => {
+            if (value === NEW) onNewCollection();
+            else onSelectCollection(value === ALL ? null : value);
+          }}
         />
-        {active > 0 ? (
-          <Chip label="Quitar filtros" onPress={() => onFilterChange(NO_FILTER)} />
-        ) : null}
-        {collectionId ? (
-          <Chip label="Editar colección" onPress={() => onEditCollection(collectionId)} />
-        ) : null}
+        <ViewModeToggle
+          options={DENSITIES}
+          value={density}
+          onChange={(value) =>
+            onDensityChange(
+              DENSITIES.find((option) => option.value === value)?.value ?? 'editorial',
+            )
+          }
+        />
       </View>
+      {active > 0 || collectionId ? (
+        <View className="flex-row flex-wrap gap-xs">
+          {active > 0 ? (
+            <Chip label="Quitar filtros" onPress={() => onFilterChange(NO_FILTER)} />
+          ) : null}
+          {collectionId ? (
+            <Chip label="Editar colección" onPress={() => onEditCollection(collectionId)} />
+          ) : null}
+        </View>
+      ) : null}
       {open ? (
-        <View className="gap-sm rounded-xl bg-surface-container-low p-sm">
+        <View className="gap-xs border-y border-outline-variant py-sm">
           <CollectionChipRow
             items={[
               { value: 'favorites', label: 'Favoritas' },
@@ -149,7 +169,7 @@ export function WardrobeControls({
               onFilterChange({ ...filter, season: filter.season === season ? null : season });
             }}
           />
-          <Text variant="label-caps" className="text-on-surface-variant">
+          <Text variant="label-sm" className="text-on-surface-variant">
             Ordenar por
           </Text>
           <CollectionChipRow
@@ -189,13 +209,13 @@ export const WardrobeRow = memo(function WardrobeRow({
 }) {
   if (row.type === 'header') {
     return (
-      <Text variant="title-sm" className="pt-sm text-on-surface" accessibilityRole="header">
+      <Text variant="title-sm" className="pt-gutter text-on-surface" accessibilityRole="header">
         {row.title}
       </Text>
     );
   }
   return (
-    <View className="flex-row gap-sm">
+    <View className="flex-row gap-sm pb-xs">
       {Array.from({ length: columns }, (_, index) => {
         const item = row.items[index];
         return (

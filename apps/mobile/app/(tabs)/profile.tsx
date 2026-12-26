@@ -24,7 +24,7 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { authService } from '../../src/auth/client';
 import { readyToUpload } from '../../src/features/capture/photoFiles';
@@ -103,7 +103,7 @@ export default function ProfileScreen() {
       <WardrobeWhispers whispers={whispers} />
 
       <View className="gap-sm">
-        <Text variant="label-caps" className="text-on-surface-variant" accessibilityRole="header">
+        <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
           Tu estilo
         </Text>
         <StylePreferencesPicker
@@ -121,7 +121,7 @@ export default function ProfileScreen() {
 
       {/* App settings */}
       <View className="gap-xs">
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
           Cuenta
         </Text>
         <SettingRow
@@ -139,16 +139,11 @@ export default function ProfileScreen() {
         }}
       />
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Eliminar cuenta"
+      <Button
+        label="Eliminar cuenta"
+        variant="ghost-danger"
         onPress={() => router.push('/delete-account')}
-        className="min-h-touch-target-min items-center justify-center"
-      >
-        <Text variant="label-caps" className="text-error">
-          Eliminar cuenta
-        </Text>
-      </Pressable>
+      />
     </TabScreenTemplate>
   );
 }

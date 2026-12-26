@@ -1,9 +1,9 @@
 import { categoryLabel, matchesWardrobeQuery } from '@woven/core';
-import { Image } from 'expo-image';
 import { useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, View } from 'react-native';
 
 import { Button } from '../atoms/Button';
+import { GarmentPhoto } from '../atoms/GarmentPhoto';
 import { Icon } from '../atoms/Icon';
 import { Text } from '../atoms/Text';
 import { CollectionChipRow } from '../molecules/CollectionChipRow';
@@ -69,16 +69,20 @@ function useTileDrag(garment: PickableGarment, drag: GarmentDrag | undefined) {
   };
 }
 
-/** Garment picture with a check when it's picked. */
+/** Garment picture with a check when it's picked. A third of the row or less: put it in a
+ *  wrapping row with `-m-base`. */
 export function GarmentTile({
   garment,
   selected = false,
+  removable = false,
   label,
   onPress,
   drag,
 }: {
   garment: PickableGarment;
   selected?: boolean;
+  /** Pressing it takes it out: shows a cross. */
+  removable?: boolean;
   /** What pressing it does, e.g. "Quitar Abrigo". */
   label: string;
   onPress: () => void;
@@ -86,7 +90,7 @@ export function GarmentTile({
 }) {
   const { panHandlers, arm, disarm } = useTileDrag(garment, drag);
   return (
-    <View {...panHandlers} className="w-24">
+    <View {...panHandlers} className="w-1/3 p-base sm:w-1/4 lg:w-1/5">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -94,27 +98,28 @@ export function GarmentTile({
         onPressIn={disarm}
         onLongPress={drag ? arm : undefined}
         delayLongPress={LONG_PRESS_MS}
-        className="gap-xs active:opacity-70"
+        className="gap-base active:opacity-70"
       >
-        <View
-          className={cn(
-            'aspect-[3/4] overflow-hidden rounded-lg border-2 bg-garment-backdrop',
-            selected ? 'border-primary' : 'border-transparent',
-          )}
-        >
-          {garment.thumbnailUrl ? (
-            <Image
-              accessibilityLabel="" // decorative: the name is next to it
-              source={{ uri: garment.thumbnailUrl }}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              draggable={false}
-              style={{ width: '100%', height: '100%' }}
-            />
-          ) : null}
-          {selected ? (
-            <View className="absolute right-xs top-xs h-6 w-6 items-center justify-center rounded-full bg-primary">
-              <Icon name="check" size={16} className="text-on-primary" />
+        <View>
+          <GarmentPhoto
+            uri={garment.thumbnailUrl}
+            className={cn(
+              'aspect-[3/4] border-2 p-xs',
+              selected ? 'border-primary' : 'border-transparent',
+            )}
+          />
+          {selected || removable ? (
+            <View
+              className={cn(
+                'absolute right-xs top-xs h-6 w-6 items-center justify-center rounded-full',
+                selected ? 'bg-primary' : 'bg-surface',
+              )}
+            >
+              <Icon
+                name={selected ? 'check' : 'close'}
+                size={16}
+                className={selected ? 'text-on-primary' : 'text-on-surface'}
+              />
             </View>
           ) : null}
         </View>
@@ -159,7 +164,7 @@ export function GarmentPicker({
 
   return (
     <View className="gap-sm">
-      <Text variant="label-caps" className="text-on-surface-variant">
+      <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
         {title}
       </Text>
       {garments.length > 12 ? (
@@ -171,6 +176,7 @@ export function GarmentPicker({
             { value: ALL, label: 'Todas' },
             ...categories.map((name) => ({ value: name, label: categoryLabel(name) })),
           ]}
+          variant="tab"
           selected={category}
           onSelect={setCategory}
         />
@@ -182,7 +188,7 @@ export function GarmentPicker({
             : 'Ninguna prenda coincide.'}
         </Text>
       ) : null}
-      <View className="flex-row flex-wrap gap-sm">
+      <View className="-m-base flex-row flex-wrap">
         {matching.slice(0, limit).map((garment) => {
           const selected = selectedIds.includes(garment.id);
           return (

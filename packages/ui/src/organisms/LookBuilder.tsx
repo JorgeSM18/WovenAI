@@ -1,9 +1,9 @@
 import { LOOK_CANVAS, LOOK_ITEM, matchLabel, placeInLook, type LookPlacement } from '@woven/core';
-import { Image } from 'expo-image';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '../atoms/Button';
+import { GarmentPhoto } from '../atoms/GarmentPhoto';
 import { Icon, type IconName } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { Input } from '../atoms/Input';
@@ -32,13 +32,7 @@ export function OutfitMatchPanel({
   onApply: (garmentId: string) => void;
 }) {
   return (
-    <View
-      className="gap-sm rounded-xl bg-surface-container-low p-md"
-      accessibilityLiveRegion="polite"
-    >
-      <Text variant="label-caps" className="text-on-surface-variant">
-        Estilista
-      </Text>
+    <View className="gap-xs" accessibilityLiveRegion="polite">
       {!review ? (
         <Text variant="body-md" className="text-on-surface-variant">
           Elige al menos dos prendas y valoraremos cómo combinan.
@@ -211,16 +205,22 @@ export function LookBuilder({
 
   const board = (
     <View className="gap-sm">
-      <View className="flex-row items-center justify-between">
-        <Text variant="label-caps" className="text-on-surface-variant">
-          Tu look ({items.length})
-        </Text>
+      <View className="flex-row items-center gap-sm">
+        <View className="flex-1">
+          <Input
+            accessibilityLabel="Nombre del look"
+            placeholder="Ponle nombre al look"
+            value={name}
+            onChangeText={onNameChange}
+            maxLength={80}
+          />
+        </View>
         <View className="flex-row">
           {tool('undo', 'Deshacer', onUndo, !canUndo)}
           {tool('redo', 'Rehacer', onRedo, !canRedo)}
         </View>
       </View>
-      <View>
+      <View className={wide ? undefined : 'w-4/5 self-center'}>
         <StudioCanvas
           canvasRef={canvasRef}
           items={items}
@@ -230,11 +230,11 @@ export function LookBuilder({
         />
         {items.length === 0 ? (
           <View
-            className="absolute inset-0 items-center justify-center p-lg"
+            className="absolute inset-0 items-center justify-center p-sm"
             style={{ pointerEvents: 'none' }}
           >
-            <View className="rounded-lg bg-surface p-sm">
-              <Text variant="body-md" className="text-center text-on-surface-variant">
+            <View className="max-w-xs rounded-lg bg-surface p-sm">
+              <Text variant="body-md" className="text-center text-on-surface">
                 Toca prendas de tu armario para montar el look, o arrástralas hasta aquí.
               </Text>
             </View>
@@ -244,58 +244,53 @@ export function LookBuilder({
       {items.length > 0 ? (
         <View className="gap-xs">
           <CollectionChipRow
+            variant="tab"
             items={items.map((item) => ({ value: item.garmentId, label: item.name }))}
             selected={selectedId}
             onSelect={setSelectedId}
           />
-          <View
-            accessibilityLabel={
-              selected ? `Colocar ${selected.name}` : 'Selecciona una prenda para colocarla'
-            }
-            className="flex-row flex-wrap"
-          >
-            {tool('arrow-left', 'Mover a la izquierda', () =>
-              change({ posX: (selected?.posX ?? 0) - NUDGE }),
-            )}
-            {tool('arrow-right', 'Mover a la derecha', () =>
-              change({ posX: (selected?.posX ?? 0) + NUDGE }),
-            )}
-            {tool('arrow-up', 'Mover arriba', () =>
-              change({ posY: (selected?.posY ?? 0) - NUDGE }),
-            )}
-            {tool('arrow-down', 'Mover abajo', () =>
-              change({ posY: (selected?.posY ?? 0) + NUDGE }),
-            )}
-            {tool('magnify-plus-outline', 'Agrandar', () =>
-              change({ scale: (selected?.scale ?? 1) * ZOOM }),
-            )}
-            {tool('magnify-minus-outline', 'Reducir', () =>
-              change({ scale: (selected?.scale ?? 1) / ZOOM }),
-            )}
-            {tool('rotate-left', 'Girar a la izquierda', () =>
-              change({ rotation: (selected?.rotation ?? 0) - TURN }),
-            )}
-            {tool('rotate-right', 'Girar a la derecha', () =>
-              change({ rotation: (selected?.rotation ?? 0) + TURN }),
-            )}
-            {tool('arrange-bring-to-front', 'Traer al frente', () => {
-              if (selected) onBringToFront(selected.garmentId);
-            })}
-            {tool('arrange-send-to-back', 'Enviar al fondo', () => {
-              if (selected) onSendToBack(selected.garmentId);
-            })}
-            {tool('trash-can-outline', 'Quitar del look', () => {
-              if (selected) onRemove(selected.garmentId);
-              setSelectedId(null);
-            })}
-          </View>
-          <Input
-            label="Nombre del look"
-            placeholder="p. ej. Cena de viernes"
-            value={name}
-            onChangeText={onNameChange}
-            maxLength={80}
-          />
+          {selected ? (
+            <View accessibilityLabel={`Colocar ${selected.name}`} className="flex-row flex-wrap">
+              {tool('arrow-left', 'Mover a la izquierda', () =>
+                change({ posX: (selected?.posX ?? 0) - NUDGE }),
+              )}
+              {tool('arrow-right', 'Mover a la derecha', () =>
+                change({ posX: (selected?.posX ?? 0) + NUDGE }),
+              )}
+              {tool('arrow-up', 'Mover arriba', () =>
+                change({ posY: (selected?.posY ?? 0) - NUDGE }),
+              )}
+              {tool('arrow-down', 'Mover abajo', () =>
+                change({ posY: (selected?.posY ?? 0) + NUDGE }),
+              )}
+              {tool('magnify-plus-outline', 'Agrandar', () =>
+                change({ scale: (selected?.scale ?? 1) * ZOOM }),
+              )}
+              {tool('magnify-minus-outline', 'Reducir', () =>
+                change({ scale: (selected?.scale ?? 1) / ZOOM }),
+              )}
+              {tool('rotate-left', 'Girar a la izquierda', () =>
+                change({ rotation: (selected?.rotation ?? 0) - TURN }),
+              )}
+              {tool('rotate-right', 'Girar a la derecha', () =>
+                change({ rotation: (selected?.rotation ?? 0) + TURN }),
+              )}
+              {tool('arrange-bring-to-front', 'Traer al frente', () => {
+                if (selected) onBringToFront(selected.garmentId);
+              })}
+              {tool('arrange-send-to-back', 'Enviar al fondo', () => {
+                if (selected) onSendToBack(selected.garmentId);
+              })}
+              {tool('trash-can-outline', 'Quitar del look', () => {
+                if (selected) onRemove(selected.garmentId);
+                setSelectedId(null);
+              })}
+            </View>
+          ) : (
+            <Text variant="label-sm" className="text-on-surface-variant">
+              Elige una prenda del look para moverla, girarla o cambiar su tamaño.
+            </Text>
+          )}
         </View>
       ) : null}
       {saveError ? (
@@ -320,13 +315,13 @@ export function LookBuilder({
       {wide ? (
         <View className="flex-row items-start gap-lg">
           <View className="max-w-md flex-1">{board}</View>
-          <View className="flex-1 gap-lg">
+          <View className="flex-1 gap-md">
             {opinion}
             {picker}
           </View>
         </View>
       ) : (
-        <View className="gap-lg">
+        <View className="gap-gutter">
           {board}
           {opinion}
           {picker}
@@ -334,7 +329,7 @@ export function LookBuilder({
       )}
       {ghost ? (
         <View
-          className="absolute overflow-hidden rounded-lg border border-primary bg-garment-backdrop opacity-90"
+          className="absolute opacity-90"
           style={{
             ...GHOST,
             left: ghost.x - GHOST.width / 2,
@@ -343,14 +338,10 @@ export function LookBuilder({
             pointerEvents: 'none',
           }}
         >
-          {ghost.garment.thumbnailUrl ? (
-            <Image
-              accessibilityLabel="" // decorative: the name is next to it
-              source={{ uri: ghost.garment.thumbnailUrl }}
-              contentFit="contain"
-              style={{ width: '100%', height: '100%' }}
-            />
-          ) : null}
+          <GarmentPhoto
+            uri={ghost.garment.thumbnailUrl}
+            className="h-full border border-primary p-base"
+          />
         </View>
       ) : null}
     </View>

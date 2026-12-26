@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useWindowDimensions, View } from 'react-native';
 
+import { WIDE_MIN_WIDTH } from '../features/layout';
 import { authService } from '../auth/client';
 
 // Detail pages belong to their list's tab.
@@ -16,9 +17,6 @@ const DETAIL_TAB: Record<string, string> = {
   collection: 'inventory',
   onboarding: 'home',
 };
-
-// ponytail: fixed breakpoint; the tablet breakpoint is still an open decision (TAD §12).
-const TOP_NAV_MIN_WIDTH = 768;
 
 // Where a new user can be before having a garment.
 const FIRST_STEPS = ['/onboarding', '/garment/new'];
@@ -73,7 +71,7 @@ export function AppLayout() {
     void navigate(`/${key}`);
   };
 
-  if (width < TOP_NAV_MIN_WIDTH) {
+  if (width < WIDE_MIN_WIDTH) {
     return (
       <View className="flex-1 bg-background">
         <View ref={main} role="main" tabIndex={-1} className="flex-1 outline-none">
@@ -104,7 +102,7 @@ export function AppLayout() {
         ref={main}
         role="main"
         tabIndex={-1}
-        className="w-full max-w-5xl flex-1 self-center outline-none"
+        className="w-full max-w-6xl flex-1 self-center outline-none"
       >
         <Outlet />
       </View>

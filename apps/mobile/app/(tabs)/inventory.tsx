@@ -9,6 +9,7 @@ import {
   InsightBanner,
   ListSkeleton,
   NoMatches,
+  ScreenHeader,
   Text,
   WardrobeControls,
   WardrobeRow,
@@ -21,7 +22,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { ProfileHeaderButton } from '../../src/components/ProfileHeaderButton';
 import { useUserId } from '../../src/providers/useUserId';
 
-const PAGE_PADDING = 16;
+const PAGE_PADDING = 20;
 const openGarment = (id: string) => router.push(`/garment/${id}`);
 const Separator = () => <View className="h-sm" />;
 
@@ -41,17 +42,13 @@ export default function InventoryScreen() {
   const isEmpty = garments.isSuccess && items.length === 0;
 
   const header = (
-    <View className="gap-md pb-sm">
-      <View className="gap-base">
-        <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
-          Tu inventario
-        </Text>
-        {garments.isSuccess ? (
-          <Text variant="body-md" className="text-on-surface-variant">
-            {items.length} {items.length === 1 ? 'prenda' : 'prendas'} en tu armario
-          </Text>
-        ) : null}
-      </View>
+    <View className="gap-gutter pb-sm">
+      <ScreenHeader
+        title="Tu armario"
+        subtitle={
+          garments.isSuccess ? `${items.length} ${items.length === 1 ? 'prenda' : 'prendas'}` : null
+        }
+      />
       <WardrobeControls
         query={view.query}
         onQueryChange={view.setQuery}

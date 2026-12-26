@@ -155,7 +155,7 @@ export function StudioCanvas({
     <View
       ref={canvasRef}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      className="relative w-full overflow-hidden rounded-xl border border-outline-variant bg-garment-backdrop"
+      className="relative w-full overflow-hidden rounded-lg bg-garment-backdrop"
       style={{ aspectRatio: LOOK_CANVAS.width / canvasHeight(items) }}
     >
       {width > 0

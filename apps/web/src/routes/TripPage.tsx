@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from '../features/layout';
 import { useUserId } from '../features/useUserId';
 
 /** Web trip detail (/trip/:id): luggage and a look per day with its forecast. */
@@ -43,9 +44,9 @@ export function TripPage() {
 
   return (
     <View className="flex-1">
-      <FlowHeader title={trip.data?.destination ?? 'Viaje'} onBack={back} />
+      <FlowHeader onBack={back} />
       <ScrollView className="flex-1">
-        <View className="gap-lg p-md">
+        <View className={`gap-md ${PAGE}`}>
           {trip.isError ? (
             <ErrorState title="No pudimos cargar este viaje" onRetry={() => void trip.refetch()} />
           ) : !trip.data ? (
@@ -53,7 +54,10 @@ export function TripPage() {
           ) : (
             <>
               <View className="gap-base">
-                <Text variant="body-lg" className="text-on-surface">
+                <Text variant="headline-lg" className="text-on-surface" accessibilityRole="header">
+                  {trip.data.destination}
+                </Text>
+                <Text variant="body-md" className="text-on-surface">
                   {formatTripRange(
                     trip.data.startDate,
                     trip.data.endDate,
@@ -92,7 +96,7 @@ export function TripPage() {
               />
 
               <View className="gap-sm">
-                <Text variant="title-sm" className="text-on-surface" accessibilityRole="header">
+                <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
                   Un look por día
                 </Text>
                 {setDayOutfit.isError ? (
@@ -127,15 +131,15 @@ export function TripPage() {
                 ))}
               </View>
 
-              <View className="flex-row flex-wrap gap-sm">
+              <View className="-mx-sm flex-row flex-wrap">
                 <Button
                   label="Editar destino y fechas"
-                  variant="secondary"
+                  variant="ghost"
                   onPress={() => void navigate(`/trip/${id}/edit`)}
                 />
                 <Button
                   label="Eliminar viaje"
-                  variant="secondary"
+                  variant="ghost-danger"
                   onPress={() => setConfirming(true)}
                 />
               </View>

@@ -13,6 +13,7 @@ const VARIANT_CLASS = {
   'title-sm': 'text-title-sm font-hk-semibold',
   'body-lg': 'text-body-lg font-sans',
   'body-md': 'text-body-md font-sans',
+  'label-md': 'text-body-md font-hk-medium',
   'label-caps': 'text-label-caps font-hk-semibold uppercase',
   'label-sm': 'text-label-sm font-hk-medium',
 } as const;

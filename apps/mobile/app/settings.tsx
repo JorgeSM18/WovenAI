@@ -14,7 +14,7 @@ export default function SettingsScreen() {
   return (
     <FullScreenFlowTemplate header={<FlowHeader title="Ajustes" onBack={() => router.back()} />}>
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-lg p-md">
+        <View className="gap-lg px-margin-mobile py-gutter">
           <PreferencesSettings
             theme={profile.data?.theme ?? mode}
             units={profile.data?.units}

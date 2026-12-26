@@ -166,7 +166,7 @@ Consistent implementation of components ensures a cohesive user experience acros
 - **Buttons:** 
   - *Primary:* Solid Charcoal with Ivory text. 44px height. No border.
   - *Secondary:* Ivory background with a 1px Stone border and Charcoal text.
-- **Inputs:** Understated 1px Stone border that transitions to Sage on focus. Labels are always visible in `label-caps` style above the field.
+- **Inputs:** Understated 1px Stone border that transitions to Sage on focus. Labels are always visible in `label-sm` style above the field.
 - **Cards:** Borderless with a Sand (#E7E5E4) background or a very thin Stone outline. Images should have a consistent 3:4 or 1:1 aspect ratio.
 - **Navigation Taxonomy:** 
   - A persistent Bottom Navigation bar on mobile and Top Navigation on desktop featuring: **Home, Inventory, Outfits, Trips, Profile.**

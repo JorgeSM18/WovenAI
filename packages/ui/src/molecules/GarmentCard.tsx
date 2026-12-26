@@ -1,13 +1,13 @@
-import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
+import { GarmentPhoto } from '../atoms/GarmentPhoto';
 import { Icon } from '../atoms/Icon';
 import { Text } from '../atoms/Text';
 import { cn } from '../utils/cn';
 
 export type GarmentCardProps = {
   name: string;
-  /** Optional category eyebrow shown above the name (editorial label). */
+  /** Optional category, below the name. */
   category?: string;
   /** Dense grid: square image and only the name. */
   compact?: boolean;
@@ -33,38 +33,35 @@ export function GarmentCard({
       accessibilityRole="button"
       accessibilityLabel={[name, category, isFavorite && 'favorita'].filter(Boolean).join(', ')}
       onPress={onPress}
-      className={cn('gap-xs active:opacity-70', className)}
+      className={cn('group gap-xs active:opacity-70', className)}
     >
-      <View
-        className={cn(
-          'w-full overflow-hidden rounded-lg bg-garment-backdrop',
-          compact ? 'aspect-square' : 'aspect-[3/4]',
-        )}
-      >
-        {imageUri ? (
-          <Image
-            accessibilityLabel="" // decorative: the name is next to it
-            source={{ uri: imageUri }}
-            contentFit="contain"
-            cachePolicy="memory-disk"
-            style={{ width: '100%', height: '100%' }}
-          />
-        ) : null}
+      <View>
+        <GarmentPhoto
+          uri={imageUri}
+          className={cn(
+            'web:transition-transform web:duration-300 web:motion-safe:group-hover:scale-[1.02]',
+            compact ? 'aspect-square p-xs' : 'aspect-[3/4] p-sm',
+          )}
+        />
         {isFavorite ? (
           <View className="absolute right-xs top-xs">
             <Icon name="heart" size={18} className="text-primary" />
           </View>
         ) : null}
       </View>
-      <View className="gap-base">
+      <View>
+        <Text
+          variant={compact ? 'label-sm' : 'label-md'}
+          className="text-on-surface"
+          numberOfLines={1}
+        >
+          {name}
+        </Text>
         {category && !compact ? (
-          <Text variant="label-caps" className="text-on-surface-variant" numberOfLines={1}>
+          <Text variant="label-sm" className="text-on-surface-variant" numberOfLines={1}>
             {category}
           </Text>
         ) : null}
-        <Text variant="body-md" className="text-on-surface" numberOfLines={1}>
-          {name}
-        </Text>
       </View>
     </Pressable>
   );

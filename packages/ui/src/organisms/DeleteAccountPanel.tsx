@@ -25,17 +25,17 @@ export function DeleteAccountPanel({
   const canDelete = confirm.trim().toUpperCase() === CONFIRM_WORD && !isDeleting;
 
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
         Esta acción es permanente
       </Text>
-      <Text variant="body-lg" className="text-on-surface-variant">
+      <Text variant="body-md" className="text-on-surface-variant">
         Se eliminarán para siempre tu cuenta y todos tus datos: prendas, looks, viajes, fotos y
         preferencias. No se puede deshacer.
       </Text>
 
       <View className="gap-sm">
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="label-sm" className="text-on-surface-variant">
           Escribe {CONFIRM_WORD} para confirmar
         </Text>
         <Input
@@ -60,7 +60,7 @@ export function DeleteAccountPanel({
         disabled={!canDelete}
         onPress={onDelete}
       />
-      {onCancel ? <Button label="Cancelar" variant="secondary" onPress={onCancel} /> : null}
+      {onCancel ? <Button label="Cancelar" variant="ghost" onPress={onCancel} /> : null}
     </View>
   );
 }

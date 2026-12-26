@@ -28,16 +28,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
+import { PAGE, WIDE_MIN_WIDTH } from '../features/layout';
 import { authService } from '../auth/client';
 import { pickPhotos, toDraftPhoto } from '../features/photos';
 
-// Two columns (identity | settings) from this width, like the top nav.
-const WIDE_MIN_WIDTH = 768;
-
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <View className="gap-md rounded-xl bg-surface-container-low p-md">
-      <Text variant="title-sm" className="text-on-surface">
+    <View className="gap-gutter border-t border-outline-variant pt-gutter">
+      <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
         {title}
       </Text>
       {children}
@@ -122,18 +120,11 @@ export function ProfilePage() {
         value={garments.isSuccess ? String(garments.data.length) : '—'}
       />
       <WardrobeWhispers whispers={whispers} />
-      <Button
-        label="Cerrar sesión"
-        variant="secondary"
-        onPress={() => {
-          void authService.signOut();
-        }}
-      />
     </View>
   );
 
   const settings = (
-    <View className="gap-md">
+    <View className="gap-lg">
       <Section title="Editar perfil">
         <ProfileEditForm
           initialUsername={profile.data?.displayName}
@@ -171,7 +162,7 @@ export function ProfilePage() {
         />
       </Section>
 
-      <Section title="Eliminar cuenta">
+      <Section title="Cuenta">
         {showDelete ? (
           <DeleteAccountPanel
             isDeleting={removeAccount.isPending}
@@ -180,11 +171,20 @@ export function ProfilePage() {
             onCancel={() => setShowDelete(false)}
           />
         ) : (
-          <Button
-            label="Eliminar mi cuenta…"
-            variant="secondary"
-            onPress={() => setShowDelete(true)}
-          />
+          <View className="flex-row flex-wrap gap-xs">
+            <Button
+              label="Cerrar sesión"
+              variant="secondary"
+              onPress={() => {
+                void authService.signOut();
+              }}
+            />
+            <Button
+              label="Eliminar mi cuenta…"
+              variant="ghost-danger"
+              onPress={() => setShowDelete(true)}
+            />
+          </View>
         )}
       </Section>
     </View>
@@ -192,9 +192,9 @@ export function ProfilePage() {
 
   return (
     <ScrollView className="flex-1">
-      <View className={wide ? 'flex-row items-start gap-lg p-md' : 'gap-lg p-md'}>
+      <View className={`${PAGE} gap-lg ${wide ? 'flex-row items-start' : ''}`}>
         <View className={wide ? 'w-72' : undefined}>{identity}</View>
-        <View className={wide ? 'flex-1' : undefined}>{settings}</View>
+        <View className={wide ? 'max-w-2xl flex-1' : undefined}>{settings}</View>
       </View>
     </ScrollView>
   );

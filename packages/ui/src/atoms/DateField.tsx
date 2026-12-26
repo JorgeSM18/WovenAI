@@ -23,7 +23,7 @@ export function DateField({ label, value, onChange, minDate }: DateFieldProps) {
 
   return (
     <View className="gap-xs">
-      <Text variant="label-caps" className="text-on-surface-variant">
+      <Text variant="label-sm" className="text-on-surface-variant">
         {label}
       </Text>
       <Pressable
@@ -56,7 +56,7 @@ export function DateField({ label, value, onChange, minDate }: DateFieldProps) {
             accessibilityViewIsModal
             className="w-full max-w-sm gap-md rounded-xl bg-surface p-md"
           >
-            <Text variant="label-caps" className="text-on-surface-variant">
+            <Text variant="label-sm" className="text-on-surface-variant">
               {label}
             </Text>
             <Calendar

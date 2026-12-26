@@ -73,7 +73,6 @@ export default function GarmentDetailScreen() {
     <FullScreenFlowTemplate
       header={
         <FlowHeader
-          title={data?.name ?? 'Prenda'}
           onBack={() => router.back()}
           trailing={
             data ? (
@@ -87,7 +86,7 @@ export default function GarmentDetailScreen() {
       }
     >
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="gap-lg p-md">
+        <View className="gap-lg px-margin-mobile py-gutter">
           {garment.isError ? (
             <ErrorState
               title="No pudimos cargar esta prenda"

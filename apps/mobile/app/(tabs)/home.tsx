@@ -56,7 +56,7 @@ export default function HomeScreen() {
           />
         }
       >
-        <View className="gap-md p-md">
+        <View className="gap-md px-margin-mobile py-gutter">
           {pending > 0 ? (
             <InsightBanner
               icon="image-multiple-outline"

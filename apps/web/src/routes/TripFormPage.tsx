@@ -3,6 +3,7 @@ import { FlowHeader, TripForm } from '@woven/ui';
 import { useNavigate, useParams } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from '../features/layout';
 import { useUserId } from '../features/useUserId';
 
 /** Web trip form: a new trip (/trips/new) or an existing one (/trip/:id/edit). */
@@ -18,7 +19,7 @@ export function TripFormPage() {
         onBack={() => void navigate(id ? `/trip/${id}` : '/trips')}
       />
       <ScrollView className="flex-1">
-        <View className="w-full max-w-md self-center p-md">
+        <View className={`w-full max-w-md self-center ${PAGE}`}>
           {!id || trip.data ? (
             <TripForm
               initial={trip.data}

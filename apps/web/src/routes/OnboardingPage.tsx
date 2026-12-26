@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ScrollView, View } from 'react-native';
 
+import { PAGE } from '../features/layout';
 import { pickPhotos } from '../features/photos';
 import { useUserId } from '../features/useUserId';
 
@@ -34,7 +35,7 @@ export function OnboardingPage() {
 
   return (
     <ScrollView className="flex-1">
-      <View className="w-full max-w-md gap-md self-center p-md">
+      <View className={`w-full max-w-md gap-md self-center ${PAGE}`}>
         {error ? <InsightBanner icon="alert-circle-outline" text={error} /> : null}
         <OnboardingView
           options={[

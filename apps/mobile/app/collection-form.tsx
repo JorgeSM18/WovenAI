@@ -20,7 +20,7 @@ export default function CollectionFormScreen() {
       header={<FlowHeader title={id ? 'Editar colección' : 'Nueva colección'} onBack={back} />}
     >
       <ScrollView className="flex-1" keyboardShouldPersistTaps="handled">
-        <View className="p-md">
+        <View className="px-margin-mobile py-gutter">
           {!id || collection ? (
             <CollectionForm
               key={collection?.id}

@@ -20,7 +20,10 @@ export function AppHeader({ title = 'Woven', leading, trailing, className }: App
   return (
     <View
       style={{ paddingTop: insets.top + 8 }}
-      className={cn('flex-row items-center justify-between bg-surface px-md pb-sm', className)}
+      className={cn(
+        'flex-row items-center justify-between bg-surface px-margin-mobile pb-xs',
+        className,
+      )}
     >
       <View className="flex-row items-center gap-sm">
         {leading}

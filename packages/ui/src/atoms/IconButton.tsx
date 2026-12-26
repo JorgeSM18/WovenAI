@@ -23,7 +23,7 @@ export function IconButton({
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       className={cn(
-        'h-touch-target-min w-touch-target-min items-center justify-center rounded-full active:opacity-70',
+        'h-touch-target-min w-touch-target-min items-center justify-center rounded-full active:opacity-70 web:transition-colors web:hover:bg-surface-container',
         disabled && 'opacity-50',
         className,
       )}

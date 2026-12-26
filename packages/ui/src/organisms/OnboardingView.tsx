@@ -21,24 +21,24 @@ export type OnboardingViewProps = {
 /** First run: how to start the wardrobe, or skip it. */
 export function OnboardingView({ options, onSkip }: OnboardingViewProps) {
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <View className="gap-sm">
         <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
           Tu armario empieza aquí
         </Text>
-        <Text variant="body-lg" className="text-on-surface-variant">
+        <Text variant="body-md" className="text-on-surface-variant">
           Haz una foto a cada prenda. Woven le quita el fondo y reconoce qué es, de qué color y para
           qué temporada.
         </Text>
       </View>
-      <View className="gap-sm">
+      <View className="border-b border-outline-variant">
         {options.map(({ key, icon, title, description, onPress }) => (
           <Pressable
             key={key}
             accessibilityRole="button"
             accessibilityLabel={`${title}. ${description}`}
             onPress={onPress}
-            className="flex-row items-center gap-sm rounded-xl border border-outline-variant bg-surface-container-lowest p-sm active:opacity-70"
+            className="flex-row items-center gap-sm border-t border-outline-variant py-gutter active:opacity-70"
           >
             <Icon name={icon} size={28} />
             <View className="flex-1 gap-base">
@@ -49,6 +49,7 @@ export function OnboardingView({ options, onSkip }: OnboardingViewProps) {
                 {description}
               </Text>
             </View>
+            <Icon name="chevron-right" size={22} className="text-on-surface-variant" />
           </Pressable>
         ))}
       </View>
@@ -56,7 +57,7 @@ export function OnboardingView({ options, onSkip }: OnboardingViewProps) {
         Para un buen recorte: una sola prenda, extendida, con luz natural y sobre un fondo liso que
         contraste.
       </Text>
-      <Button label="Ahora no" variant="secondary" onPress={onSkip} />
+      <Button label="Ahora no" variant="ghost" onPress={onSkip} />
     </View>
   );
 }

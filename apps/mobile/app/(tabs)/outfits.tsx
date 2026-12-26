@@ -9,7 +9,7 @@ import {
   Icon,
   ListSkeleton,
   OutfitCard,
-  Text,
+  ScreenHeader,
 } from '@woven/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
@@ -35,19 +35,21 @@ export default function OutfitsScreen() {
     <View className="flex-1 bg-background">
       <AppHeader trailing={<ProfileHeaderButton />} />
 
-      <View className="gap-base px-md pt-md">
-        <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
-          Tus looks
-        </Text>
-        {outfits.isSuccess ? (
-          <Text variant="body-md" className="text-on-surface-variant">
-            {items.length} {items.length === 1 ? 'look guardado' : 'looks guardados'}
-          </Text>
-        ) : null}
+      <View className="px-margin-mobile py-sm">
+        <ScreenHeader
+          title="Tus looks"
+          subtitle={
+            outfits.isSuccess
+              ? `${items.length} ${items.length === 1 ? 'look guardado' : 'looks guardados'}`
+              : null
+          }
+        />
       </View>
 
       {outfits.isPending ? (
-        <ListSkeleton variant="outfits" />
+        <View className="px-margin-mobile">
+          <ListSkeleton variant="outfits" />
+        </View>
       ) : outfits.isError ? (
         <ErrorState title="No pudimos cargar tus looks" onRetry={() => void outfits.refetch()} />
       ) : isEmpty ? (
@@ -62,7 +64,8 @@ export default function OutfitsScreen() {
           data={items}
           numColumns={columns}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ padding: 8 }}
+          // Room at the end so the add button never covers the last row.
+          contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: 112 }}
           refreshing={outfits.isRefetching}
           onRefresh={() => void outfits.refetch()}
           renderItem={({ item }) => (

@@ -1,8 +1,8 @@
 import type { ThemePreference, UnitsPreference } from '@woven/core';
 import { Linking, Pressable, View } from 'react-native';
 
-import { Chip } from '../atoms/Chip';
 import { Text } from '../atoms/Text';
+import { ViewModeToggle } from '../molecules/ViewModeToggle';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'light', label: 'Claro' },
@@ -11,8 +11,8 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 ];
 
 const UNITS_OPTIONS: { value: UnitsPreference; label: string }[] = [
-  { value: 'metric', label: 'Celsius (°C)' },
-  { value: 'imperial', label: 'Fahrenheit (°F)' },
+  { value: 'metric', label: 'Celsius' },
+  { value: 'imperial', label: 'Fahrenheit' },
 ];
 
 export type PreferencesSettingsProps = {
@@ -30,39 +30,33 @@ export function PreferencesSettings({
   onUnitsChange,
 }: PreferencesSettingsProps) {
   return (
-    <View className="gap-lg">
+    <View className="gap-gutter">
       <View className="gap-sm">
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="label-sm" className="text-on-surface-variant">
           Apariencia
         </Text>
-        <View className="flex-row gap-sm">
-          {THEME_OPTIONS.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              className="flex-1"
-              selected={theme === option.value}
-              onPress={() => onThemeChange(option.value)}
-            />
-          ))}
-        </View>
+        <ViewModeToggle
+          options={THEME_OPTIONS}
+          value={theme}
+          onChange={(value) => {
+            const option = THEME_OPTIONS.find((candidate) => candidate.value === value);
+            if (option) onThemeChange(option.value);
+          }}
+        />
       </View>
 
       <View className="gap-sm">
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="label-sm" className="text-on-surface-variant">
           Temperatura
         </Text>
-        <View className="flex-row gap-sm">
-          {UNITS_OPTIONS.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              className="flex-1"
-              selected={units === option.value}
-              onPress={() => onUnitsChange(option.value)}
-            />
-          ))}
-        </View>
+        <ViewModeToggle
+          options={UNITS_OPTIONS}
+          value={units ?? ''}
+          onChange={(value) => {
+            const option = UNITS_OPTIONS.find((candidate) => candidate.value === value);
+            if (option) onUnitsChange(option.value);
+          }}
+        />
         {/* Attribution required by the data's licence (CC BY 4.0). */}
         <Pressable
           accessibilityRole="link"

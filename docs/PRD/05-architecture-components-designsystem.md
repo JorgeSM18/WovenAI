@@ -92,7 +92,7 @@ woven/
 - `IconButton` (Material Symbols)
 - `Icon` (wrapper Material Symbols Outlined)
 - `Chip` / `Tag` (pill; estados: default, activo, eliminable con `×`)
-- `Input` (borde inferior; label en `label-caps`)
+- `Input` (borde inferior; label en `label-sm`)
 - `Select` (Category/Season/Style)
 - `ColorSwatch` (círculo seleccionable)
 - `Avatar` (circular)
@@ -203,7 +203,7 @@ Set completo de tokens M3 (incluye `*-fixed`, `inverse-*`, `tertiary-*`) definid
 
 ### 10.5 Componentes base (spec del design system)
 - **Botones**: Primary charcoal/ivory 44px sin borde; Secondary ivory con borde 1px Stone.
-- **Inputs**: borde inferior 1px; foco → Sage; label en `label-caps`.
+- **Inputs**: borde inferior 1px; foco → Sage; label en `label-sm`.
 - **Cards**: sin borde visible; fondo Sand o hairline; imagen 3:4 o 1:1.
 - **Chips/Tags**: pill, fondo suave, sin borde; activos con tinte primario.
 - **Motion**: 300ms ease-in-out entradas; +2% scale hover (desktop); fades para cambios de estado.

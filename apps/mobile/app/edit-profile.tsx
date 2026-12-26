@@ -16,7 +16,7 @@ export default function EditProfileScreen() {
       header={<FlowHeader title="Editar perfil" onBack={() => router.back()} />}
     >
       <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        <View className="p-md">
+        <View className="px-margin-mobile py-gutter">
           {profile.isError ? (
             <ErrorState
               title="No pudimos cargar tu perfil"

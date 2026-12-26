@@ -22,11 +22,11 @@ export function WeatherPill({ temperature, condition, icon, className }: Weather
       )}
     >
       {icon}
-      <Text variant="label-caps" className="text-on-surface">
+      <Text variant="label-sm" className="text-on-surface">
         {temperature}
       </Text>
       {condition ? (
-        <Text variant="label-caps" className="text-on-surface-variant">
+        <Text variant="label-sm" className="text-on-surface-variant">
           {condition}
         </Text>
       ) : null}

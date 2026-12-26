@@ -13,9 +13,11 @@ export { Avatar, type AvatarProps } from './atoms/Avatar';
 export { Badge, type BadgeProps, type BadgeVariant } from './atoms/Badge';
 export { ProgressBar, type ProgressBarProps } from './atoms/ProgressBar';
 export { Skeleton, type SkeletonProps } from './atoms/Skeleton';
+export { GarmentPhoto, type GarmentPhotoProps } from './atoms/GarmentPhoto';
 export { Fab, type FabProps } from './atoms/Fab';
 
 export { AppHeader, type AppHeaderProps } from './molecules/AppHeader';
+export { ScreenHeader, type ScreenHeaderProps } from './molecules/ScreenHeader';
 export { FlowHeader, type FlowHeaderProps } from './molecules/FlowHeader';
 export { SearchBar, type SearchBarProps } from './molecules/SearchBar';
 export {

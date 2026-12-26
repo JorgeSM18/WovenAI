@@ -1,23 +1,37 @@
-import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '../atoms/Button';
-import { Chip } from '../atoms/Chip';
-import { ColorSwatch } from '../atoms/ColorSwatch';
+import { GarmentPhoto } from '../atoms/GarmentPhoto';
 import { Text } from '../atoms/Text';
+import { ViewModeToggle } from '../molecules/ViewModeToggle';
 
-function Attribute({ label, value }: { label: string; value: string }) {
+function Attribute({
+  label,
+  value,
+  trailing,
+}: {
+  label: string;
+  value: string;
+  trailing?: ReactNode;
+}) {
   return (
-    <View className="flex-row items-center justify-between gap-md">
-      <Text variant="label-caps" className="text-on-surface-variant">
+    <View className="flex-row items-center gap-sm border-t border-outline-variant py-sm">
+      <Text variant="body-md" className="text-on-surface-variant">
         {label}
       </Text>
-      <Text variant="body-lg" className="flex-1 text-right text-on-surface">
+      <Text variant="body-md" className="flex-1 text-right text-on-surface">
         {value}
       </Text>
+      {trailing}
     </View>
   );
 }
+
+const PHOTOS = [
+  { value: 'cutout', label: 'Sin fondo' },
+  { value: 'original', label: 'Original' },
+];
 
 /** Which picture of the garment is shown, and whether it can be switched. */
 export type GarmentPhotoState =
@@ -79,37 +93,18 @@ export function GarmentDetailView({
   onDelete,
 }: GarmentDetailViewProps) {
   return (
-    <View className="gap-lg">
-      <View className="gap-sm">
-        <View className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-garment-backdrop">
-          {imageUrl ? (
-            <Image
-              source={{ uri: imageUrl }}
-              contentFit="contain"
-              cachePolicy="memory-disk"
-              accessibilityLabel={name}
-              // expo-image isn't NativeWind-interop'd: className would be ignored.
-              style={{ width: '100%', height: '100%' }}
-            />
-          ) : null}
-        </View>
+    <View className="gap-gutter md:flex-row md:items-start md:gap-lg">
+      <View className="gap-sm md:flex-1">
+        <GarmentPhoto uri={imageUrl} label={name} className="aspect-[3/4] p-gutter" />
         {photo.status === 'ready' ? (
-          <View className="flex-row gap-sm">
-            <Chip
-              label="Sin fondo"
-              className="flex-1"
-              selected={!photo.showOriginal}
-              onPress={() => onShowOriginal(false)}
-            />
-            <Chip
-              label="Original"
-              className="flex-1"
-              selected={photo.showOriginal}
-              onPress={() => onShowOriginal(true)}
-            />
-          </View>
+          <ViewModeToggle
+            className="w-full max-w-xs self-center"
+            options={PHOTOS}
+            value={photo.showOriginal ? 'original' : 'cutout'}
+            onChange={(value) => onShowOriginal(value === 'original')}
+          />
         ) : photo.status === 'pending' ? (
-          <View className="gap-sm">
+          <View className="items-start gap-xs">
             <Text variant="body-md" className="text-on-surface-variant">
               Todavía no hemos quitado el fondo de esta foto. Se hace solo en segundo plano.
             </Text>
@@ -118,55 +113,62 @@ export function GarmentDetailView({
         ) : null}
       </View>
 
-      <Text variant="headline-md" className="text-on-surface" accessibilityRole="header">
-        {name}
-      </Text>
-
-      <View className="gap-md">
-        <Attribute label="Categoría" value={category} />
-        <View className="flex-row items-center justify-between">
-          <Text variant="label-caps" className="text-on-surface-variant">
-            Color
+      <View className="gap-gutter md:flex-1">
+        <View className="gap-base">
+          <Text variant="headline-lg-mobile" className="text-on-surface" accessibilityRole="header">
+            {name}
           </Text>
-          <View className="flex-row items-center gap-sm">
-            <Text variant="body-lg" className="text-on-surface">
-              {color}
-            </Text>
-            <ColorSwatch color={colorHex} accessibilityLabel={color} disabled />
-          </View>
+          <Text variant="body-md" className="text-on-surface-variant">
+            Última vez usada: {lastWorn}
+          </Text>
         </View>
-        {attributes.map((attribute) => (
-          <Attribute key={attribute.label} {...attribute} />
-        ))}
-        <Attribute label="Última vez usada" value={lastWorn} />
-      </View>
 
-      {error ? (
-        <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+        <View className="gap-xs">
+          <Button
+            label={isMarkingWorn ? 'Guardando…' : 'Marcar como usada hoy'}
+            disabled={isMarkingWorn}
+            onPress={onMarkWorn}
+          />
+          <Button label="Crear un look con ella" variant="secondary" onPress={onCreateLook} />
+        </View>
+        {error ? (
+          <Text variant="body-md" className="text-error" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
 
-      <View className="gap-sm">
-        <Button
-          label={isMarkingWorn ? 'Guardando…' : 'Marcar como usada hoy'}
-          disabled={isMarkingWorn}
-          onPress={onMarkWorn}
-        />
-        <Button label="Crear un look con ella" variant="secondary" onPress={onCreateLook} />
-        <Button label="Editar datos" variant="secondary" onPress={onEdit} />
-        <Button
-          label={isReplacingPhoto ? 'Subiendo la foto…' : 'Cambiar la foto'}
-          variant="secondary"
-          disabled={isReplacingPhoto}
-          onPress={onReplacePhoto}
-        />
-        <Button
-          label={isDeleting ? 'Eliminando…' : 'Eliminar prenda'}
-          variant="secondary"
-          disabled={isDeleting}
-          onPress={onDelete}
-        />
+        <View className="border-b border-outline-variant">
+          <Attribute label="Categoría" value={category} />
+          <Attribute
+            label="Color"
+            value={color}
+            trailing={
+              <View
+                className="h-5 w-5 rounded-full border border-outline-variant"
+                style={{ backgroundColor: colorHex }}
+              />
+            }
+          />
+          {attributes.map((attribute) => (
+            <Attribute key={attribute.label} {...attribute} />
+          ))}
+        </View>
+
+        <View className="-mx-sm flex-row flex-wrap">
+          <Button label="Editar datos" variant="ghost" onPress={onEdit} />
+          <Button
+            label={isReplacingPhoto ? 'Subiendo la foto…' : 'Cambiar la foto'}
+            variant="ghost"
+            disabled={isReplacingPhoto}
+            onPress={onReplacePhoto}
+          />
+          <Button
+            label={isDeleting ? 'Eliminando…' : 'Eliminar prenda'}
+            variant="ghost-danger"
+            disabled={isDeleting}
+            onPress={onDelete}
+          />
+        </View>
       </View>
     </View>
   );

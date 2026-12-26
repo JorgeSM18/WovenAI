@@ -31,7 +31,7 @@ export function GarmentRowSection({
   emptyText,
   items,
   onOpen,
-  cardWidth = 140,
+  cardWidth = 150,
 }: GarmentRowSectionProps) {
   return (
     <View className="gap-sm">
