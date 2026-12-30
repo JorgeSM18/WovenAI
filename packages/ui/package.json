@@ -19,15 +19,15 @@
   "devDependencies": {
     "@storybook/addon-a11y": "^10.5.5",
     "@storybook/react-vite": "^10.5.5",
-    "@storybook/test-runner": "^0.24.4",
+    "@storybook/test-runner": "^0.26.1",
     "@types/jest": "^30.0.0",
-    "@types/jest-image-snapshot": "^6.4.1",
+    "@types/jest-image-snapshot": "^6.4.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^4.7.0",
-    "autoprefixer": "^10.5.4",
+    "autoprefixer": "^10.7.1",
     "jest-image-snapshot": "^6.5.2",
-    "postcss": "^8.5.25",
+    "postcss": "^8.5.35",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "storybook": "^10.5.5",
@@ -38,7 +38,7 @@
     "@expo/vector-icons": "^15.0.2",
     "@woven/core": "workspace:*",
     "expo-image": "~57.0.5",
-    "nativewind": "^4.2.6",
+    "nativewind": "^4.2.7",
     "react-native": "0.86.3",
     "react-native-web": "^0.21.2"
   }
